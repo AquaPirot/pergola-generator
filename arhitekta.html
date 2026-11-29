@@ -921,9 +921,13 @@ function izPro(){
   /* staklo, vrata i ZIP iz stavki ponude */
   if(Array.isArray(s.dodaci)){
     const SD={napred:'front',levo:'left',desno:'right',pozadi:'back'};
-    S.staklo={front:'none',left:'none',right:'none',back:'none'};S.zip={front:false,left:false,right:false,back:false};
+    S.staklo={front:'none',left:'none',right:'none',back:'none'};S.zip={front:false,left:false,right:false,back:false};S.vrata={front:'none',left:'none',right:'none',back:'none'};
     s.dodaci.forEach(x=>{const sd=SD[x.strana];if(!sd)return;
-      if(x.sis==='zip'){S.zip[sd]=true;S.zipSpust=60;S.zipTip='screen';}else S.staklo[sd]=x.sis;});
+      if(x.sis==='zip'){S.zip[sd]=true;S.zipSpust=60;S.zipTip='screen';}
+      else if(x.sis==='vrata'){S.vrata[sd]='sredina';}
+      else S.staklo[sd]=x.sis;});
+    /* vrata stoje u staklu — ako na toj strani nema stakla, stavlja se fiksno */
+    Object.keys(S.vrata).forEach(k=>{if(S.vrata[k]!=='none'&&S.staklo[k]==='none')S.staklo[k]='fiksno';});
   }
   note.textContent=`Učitano: ${f.pg_projectName||'poslednji rad'} — ${S.W} × ${S.D} cm.`;
   changed(true);

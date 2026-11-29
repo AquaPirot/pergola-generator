@@ -208,7 +208,16 @@ try {
     ok(r.br === 'https://pergola.rs/,https://staklenisistemi.rs/' && /img\/brend\/zipzavese\.jpg$/.test(r.og), 'predlaže pergola.rs i staklenisistemi.rs; slika za Viber je slika brenda');
     ok(r.u.includes('ZIP zavese, 550 × 250 cm + 700 × 250 cm') && r.u.includes('ZIPZAVESE.RS') && r.u.includes('https://primer.rs/ponude/proba.html'), 'poruka za Viber: model, mere, sajt i link', r.u.slice(0, 120));
     await pg.tap('#pg_qProd [data-pr="staklo"]');
-    ok(await pg.evaluate(() => [...document.querySelectorAll('#pg_qDod [data-add]')].map(x => x.dataset.add).join()) === 'klizno,giljotina,fiksno' && await pg.evaluate(() => pgDodaci().length) === 0, 'staklo: klizno, giljotina, fiksno — posebna lista');
+    ok(await pg.evaluate(() => [...document.querySelectorAll('#pg_qDod [data-add]')].map(x => x.dataset.add).join()) === 'klizno,giljotina,fiksno,vrata' && await pg.evaluate(() => pgDodaci().length) === 0, 'staklo: klizno, giljotina, fiksno, vrata — posebna lista');
+    await pg.tap('#pg_qDod [data-add="klizno"]'); await pg.tap('#pg_qDod [data-add="vrata"]');
+    await fill(0, 'w', 400); await fill(0, 'h', 250); await fill(0, 'cm', 120);
+    await fill(1, 'w', 100); await fill(1, 'h', 220);
+    ok(await pg.evaluate(() => !document.querySelector('#pg_qDod .dodr[data-i="1"] input[data-f="cm"]')) && /rukohvat sa obe strane/.test(await pg.textContent('#pg_qDod .dodr[data-i="1"] .dt')), 'vrata: bez cene po m², rukohvat sa obe strane · brava');
+    await fill(1, 'iznos', 650);
+    ok((await pg.textContent('#pg_qProdSum')) === '1.850', 'zbir: klizno 10 m² × 120 + vrata 650 = 1850', await pg.textContent('#pg_qProdSum'));
+    const s = await pg.evaluate(async () => { await generateLinkProd('kopiraj'); pgLinkClose(); const h = window.__cap.html; return { h2: (h.match(/<h2>([^<]*)/) || [])[1], gal: /\.\.\/galerija\/staklo\//.test(h), vr: /Vrata sa rukohvatom/.test(h) }; });
+    ok(s.h2 === 'Klizno staklo i vrata' && s.gal && s.vr, 'ponuda stakla: „Klizno staklo i vrata", vrata u stavkama, galerija/staklo', JSON.stringify(s));
+    await pg.evaluate(() => { pgDodaci().length = 0; pgDodRender(); });
     await pg.tap('#pg_qProd [data-pr="perg"]');
     ok(await pg.inputValue('#pg_qPrice') === '4100' && await pg.evaluate(() => pgDodaci().length) === 0 && !(await pg.evaluate(() => document.body.classList.contains('prod'))), 'nazad na pergolu: sve kao pre, dodaci pergole netaknuti');
     ok(!pg.gr.length, 'bez grešaka', pg.gr.join(' ¦ '));

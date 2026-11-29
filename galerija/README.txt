@@ -7,6 +7,11 @@ Slike su RAZDVOJENE PO TIPU PERGOLE, u tri podfoldera:
   galerija/klas/    klasicne pergole sa padom
   galerija/ravna/   ravne pergole
 
+A za druga dva brenda:
+
+  galerija/staklo/  stakleni sistemi (klizno, giljotina, fiksno, vrata)
+  galerija/zip/     ZIP zavese (za sada prazno — ubacite slike kad ih imate)
+
 U svakom podfolderu slike se imenuju REDNIM BROJEVIMA:
 
   galerija/klas/1.jpg
@@ -23,6 +28,13 @@ KO STA VIDI
     Ako pravite ponudu za klasicnu, vidi samo galerija/klas/.
     (Namerno — da kupac za klasicnu ne gleda bioklimatske
      i ne pita za cenu koja mu ne treba.)
+
+  • Ako pergola u ponudi ima staklo ili vrata, posle radova
+    pergole idu i slike iz galerija/staklo/. Ako ima ZIP,
+    i slike iz galerija/zip/.
+
+  • U ponudi za STAKLENE SISTEME (STAKLENISISTEMI.RS) kupac vidi
+    galerija/staklo/, a u ponudi za ZIP zavese galerija/zip/.
 
   • Na JAVNOJ STRANICI vide se svi radovi zajedno,
     redom: bioklimatske, klasicne, ravne.
