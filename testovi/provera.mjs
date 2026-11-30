@@ -125,6 +125,12 @@ try {
     const m = await pg.evaluate(() => { const r = document.querySelector('#pg_linkOverlay .start-modal').getBoundingClientRect(); const z = [...document.querySelectorAll('#pg_linkOverlay .l2 .sm-btn')].map(x => x.getBoundingClientRect().bottom); return { top: r.top, bottom: Math.max(...z), vh: innerHeight, sw: document.documentElement.scrollWidth, vw: innerWidth }; });
     ok(m.top >= 0 && m.bottom <= m.vh, 'prozor „Link za kupca" ceo staje na ekran (vidi se i „Zatvori")', JSON.stringify(m));
     ok(await pg.evaluate(() => getComputedStyle(document.getElementById('pg_viberIzbor')).display) !== 'none', 'sa brojem se vidi rezervni put „sami birate kome"');
+    // Viber na računaru prima samo 100 znakova kroz link — poruka ide u klipbord, uz uputstvo za Ctrl+V
+    const rc = await pg.evaluate(() => { const s = Object.getOwnPropertyDescriptor(Navigator.prototype, 'userAgent'); const u = ua => { Object.defineProperty(navigator, 'userAgent', { get: () => ua, configurable: true }); return pgRacunar(); };
+      const r = { win: u('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126'), tel: u('Mozilla/5.0 (Linux; Android 14; SM-S918B) Mobile'), tab: u('Mozilla/5.0 (Linux; Android 15; SM-X930) Chrome/126 Safari') }; delete navigator.userAgent; return r; });
+    ok(rc.win && !rc.tel && !rc.tab, 'računar prepoznat; telefon i Galaxy tablet nisu računar', JSON.stringify(rc));
+    const kp = await pg.evaluate(() => { let t = ''; const k = window.pgKopiraj; window.pgKopiraj = x => { t = x; }; window.pgRacunar = () => true; const T = pgPorukaTekst(); pgViberRacunar(''); window.pgKopiraj = k; const n = document.getElementById('pg_viberNap'); return { ceo: t === T && t.length > 100, vidi: !n.hidden && /Ctrl\+V/.test(n.textContent) }; });
+    ok(kp.ceo && kp.vidi, 'računar: cela poruka (preko 100 znakova) ide u klipbord, vidi se uputstvo „Ctrl+V"', JSON.stringify(kp));
     // Novo iz prozora
     await pg.tap('#pg_linkOverlay .l2 .sm-btn.prep'); await pg.waitForTimeout(300);
     const s = await pg.evaluate(() => ({ ov: !!document.querySelector('.start-overlay.visible'), tel: document.getElementById('pg_qTel').value + pgS.tel, tip: pgQTip(), samo: pgQSamo(), n: pgQN(), w: document.getElementById('pg_qW').value, d: document.getElementById('pg_qD').value, cena: document.getElementById('pg_qPrice').value, dop: document.getElementById('pg_qSd').value, m2: document.getElementById('pg_qM2').value, dod: pgS.dodaci.length, v2: !!pgS.var2, cv: document.getElementById('canvasPonuda').style.display }));

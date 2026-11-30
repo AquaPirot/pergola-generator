@@ -335,6 +335,7 @@ body.qmode.prod .d3d{display:none}
         <button class="sm-btn" id="pg_porukaWABtn" onclick="pgPorukaWA()" style="background:#25d366;color:#fff;border-color:#25d366">WhatsApp</button>
         <button class="sm-btn" id="pg_porukaCopyBtn" onclick="pgPorukaKopiraj()">Kopiraj poruku</button>
       </div>
+      <div id="pg_viberNap" hidden style="margin:8px 0 2px;padding:9px 11px;border-radius:9px;background:#efedfd;color:#3b2f9e;font-size:13px;line-height:1.45"></div>
       <a href="#" class="lv" id="pg_viberIzbor" onclick="pgPorukaViberIzbor();return false">Viber javi „Zahtev nije dostupan"? Dodirnite ovde — sami birate kome ide &rarr;</a>
       <button class="sm-btn" id="pg_odgCenaBtn" onclick="pgOdgCena()" style="border-color:var(--accent);color:#8a5d22">Odgovor na „Cena?"</button>
       <div class="l2">
@@ -350,7 +351,7 @@ body.qmode.prod .d3d{display:none}
     <div class="logo-icon">AG</div>
     <div><h1>AG GROUP</h1><div class="subtitle">PERGOLA.RS &nbsp;|&nbsp; PROHORECA.RS &nbsp;—&nbsp; Generator Tehničkih Crteža</div></div>
   </div>
-  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v79</div>
+  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v80</div>
 </header>
 
 <div class="view-bar">
@@ -3662,9 +3663,19 @@ function pgTelUI(){
 /* Sa brojem: otvara razgovor sa tim kupcem i poruka je već upisana (ostaje i u klipbordu, za svaki slučaj).
    Bez broja: Viber pita kome da prosledi. */
 /* uvek radi: Viber otvara spisak razgovora i sami birate kome ide (kad direktno slanje na broj ne prođe) */
-function pgPorukaViberIzbor(){pgPracenjeTel();location.href='viber://forward?text='+encodeURIComponent(pgPorukaTekst());}
+/* Viber na računaru (Windows/Mac) prima najviše 100 znakova kroz link — ostatak poruke odseče.
+   Zato na računaru: cela poruka ide u klipbord, Viber otvara razgovor, a vi nalepite (Ctrl+V). */
+function pgRacunar(){const u=navigator.userAgent||'';return !/Android|iPhone|iPad|iPod|Mobi/i.test(u)&&!(navigator.maxTouchPoints>1&&/Macintosh|Linux/.test(u));}   // tablet u režimu „sajt za računar" nije računar
+function pgViberRacunar(n){
+  const txt=pgPorukaTekst(),nap=document.getElementById('pg_viberNap');
+  pgKopiraj(txt,document.getElementById('pg_porukaViberBtn'),'Viber');
+  if(nap){nap.hidden=false;nap.innerHTML='&#10003; <b>Poruka je kopirana.</b> Viber na računaru ne prima ceo tekst kroz link — '+(n?'u razgovoru koji se otvorio':'otvorite razgovor sa kupcem,')+' kliknite u polje za poruku i pritisnite <b>Ctrl+V</b>'+(/Mac/.test(navigator.platform||'')?' (Cmd+V)':'')+'.';}
+  if(n)location.href='viber://chat?number=%2B'+n;
+}
+function pgPorukaViberIzbor(){pgPracenjeTel();if(pgRacunar())return pgViberRacunar('');location.href='viber://forward?text='+encodeURIComponent(pgPorukaTekst());}
 function pgPorukaViber(){
   pgPracenjeTel();
+  if(pgRacunar())return pgViberRacunar(pgTelIntl());
   const txt=pgPorukaTekst(),n=pgTelIntl();
   if(!n){location.href='viber://forward?text='+encodeURIComponent(txt);return;}
   try{if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{});}catch(e){}
@@ -3683,6 +3694,7 @@ function pgPracenjeTel(){
 }
 function pgLinkShow(url){
   pgPrTel[url]=String(pgS.tel||'').trim();
+  const nap=document.getElementById('pg_viberNap');if(nap)nap.hidden=true;
   document.getElementById('pg_linkUrl').value=url;
   document.getElementById('pg_linkTel').value=pgS.tel||'';pgTelUI();
   document.getElementById('pg_poruka').value=pgPorukaSablon();
