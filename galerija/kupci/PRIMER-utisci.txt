@@ -1,0 +1,23 @@
+KAŽU NAŠI KUPCI — PRIMER
+========================
+Ovaj fajl se NE prikazuje. Kad imate prave utiske:
+  1) napravite pored njega fajl  utisci.txt  (tačno tako, malim slovima)
+  2) prepišite u njega ovakve blokove, odvojene sa tri crtice ---
+  3) fotografije kupaca stavite u ovaj isti folder (galerija/kupci/)
+
+Prikazuju se prva 3 utiska. Dok fajla utisci.txt nema, sekcija se u ponudi
+ne vidi. Utisci se pojavljuju u SVIM ponudama — i u već poslatim.
+Za ime i fotografiju tražite pristanak kupca (dovoljna je poruka na Viberu).
+Slika nije obavezna — bez nje stoji prvo slovo imena u krugu.
+
+---
+Ime: Marko P.
+Grad: Niš
+Slika: marko.jpg
+Utisak: Pergola je postavljena za jedan dan, ekipa je posle sebe sve
+počistila. Leto smo proveli napolju.
+---
+Ime: Jelena S.
+Grad: Beograd
+Utisak: Tačno po dogovoru i u roku.
+---

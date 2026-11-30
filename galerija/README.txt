@@ -12,6 +12,11 @@ A za druga dva brenda:
   galerija/staklo/  stakleni sistemi (klizno, giljotina, fiksno, vrata)
   galerija/zip/     ZIP zavese (za sada prazno — ubacite slike kad ih imate)
 
+I za utiske kupaca („Kažu naši kupci", iznad „Naši radovi"):
+
+  galerija/kupci/   fajl utisci.txt i fotografije kupaca
+                    — uputstvo je u galerija/kupci/PRIMER-utisci.txt
+
 U svakom podfolderu slike se imenuju REDNIM BROJEVIMA:
 
   galerija/klas/1.jpg

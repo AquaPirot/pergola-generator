@@ -217,6 +217,13 @@ try {
     ok((await pg.textContent('#pg_qProdSum')) === '1.850', 'zbir: klizno 10 m² × 120 + vrata 650 = 1850', await pg.textContent('#pg_qProdSum'));
     const s = await pg.evaluate(async () => { await generateLinkProd('kopiraj'); pgLinkClose(); const h = window.__cap.html; return { h2: (h.match(/<h2>([^<]*)/) || [])[1], gal: /\.\.\/galerija\/staklo\//.test(h), vr: /Vrata sa rukohvatom/.test(h) }; });
     ok(s.h2 === 'Klizno staklo i vrata' && s.gal && s.vr, 'ponuda stakla: „Klizno staklo i vrata", vrata u stavkama, galerija/staklo', JSON.stringify(s));
+    const tx = await pg.evaluate(() => { const h = window.__cap.html, v = h.replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/, ''); return { gilj: /giljotin/i.test(v), el: /Elektro/.test(v), rok: /Ponuda važi do \d\d\.\d\d\.\d{4}\. zbog rasporeda montaža\./.test(v), s200: v.includes('PREKO 200 MONTAŽA GODIŠNJE'), serv: v.includes('<div class="w"><b>SERVIS I REZERVNI DELOVI 5 GODINA, BILO GDE U SRBIJI</b><span>Garancija 2 godine na sve elemente. Posle garancije dolazimo na Vašu adresu sa delovima iz naše fabrike.</span>'), g2: /GARANCIJA 2 GODINE|PREKO 10 GODINA/.test(v), vid: v.includes('Proizvodimo u Pirotu, montiramo i servisiramo u celoj Srbiji.'), kup: v.includes('id="kupw"') && h.indexOf('id="kupw"') < h.indexOf('id="galwrap"'), pr: h.includes("var api='__PRACENJE__'"), tel: window.__cap.pr && window.__cap.pr.tel }; });
+    ok(!tx.gilj && !tx.el, 'samo klizno i vrata: tekst ne pominje giljotinu ni elektro priključak', JSON.stringify(tx));
+    ok(tx.rok && tx.s200 && tx.serv && !tx.g2 && tx.vid && tx.kup, 'rok sa razlogom, 200 montaža, široka kartica servisa, rečenica ispod videa, „Kažu naši kupci" iznad radova', JSON.stringify(tx));
+    ok(tx.pr && tx.tel === '064 123 4567', 'praćenje: mesto za adresu u ponudi, broj kupca ide serveru', JSON.stringify(tx));
+    await pg.tap('#pg_qDod [data-add="giljotina"]'); await fill(2, 'w', 300); await fill(2, 'h', 200);
+    const tg = await pg.evaluate(async () => { await generateLinkProd('kopiraj'); pgLinkClose(); const v = window.__cap.html.replace(/<script>[\s\S]*?<\/script>/g, ''); return /Elektro priključak do mesta montaže \(za motor giljotine\)/.test(v) && /Motor i daljinski upravljač za giljotinu/.test(v); });
+    ok(tg, 'sa giljotinom: motor u „uključeno", elektro priključak u „nije uključeno"');
     await pg.evaluate(() => { pgDodaci().length = 0; pgDodRender(); });
     await pg.tap('#pg_qProd [data-pr="perg"]');
     ok(await pg.inputValue('#pg_qPrice') === '4100' && await pg.evaluate(() => pgDodaci().length) === 0 && !(await pg.evaluate(() => document.body.classList.contains('prod'))), 'nazad na pergolu: sve kao pre, dodaci pergole netaknuti');

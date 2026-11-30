@@ -13,6 +13,40 @@ function out($ok, $data = null, $err = null) {
   exit;
 }
 
+function ponude_dir() { return defined('PONUDE_DIR') ? PONUDE_DIR : __DIR__ . '/ponude'; }
+
+/* ═══ PRAĆENJE OTVARANJA PONUDE (poruka na Telegram) ═══
+   Uz svaku ponudu stoji mali fajl ponude/pracenje/<id>.php: broj kupca, koliko puta je otvorena
+   i kad je koji pregledač poslednji put gledao. Fajl počinje sa <?php exit; ?> pa se ne može
+   pročitati preko interneta, a folder je dodatno zaključan (.htaccess). */
+function pr_fajl($dir, $id) {
+  $pd = $dir . '/pracenje';
+  if (!is_dir($pd)) {
+    @mkdir($pd, 0755, true);
+    @file_put_contents($pd . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+    @file_put_contents($pd . '/index.html', '');
+  }
+  return $pd . '/' . $id . '.php';
+}
+function pr_kod($d) { return "<?php exit; ?>\n" . json_encode($d, JSON_UNESCAPED_UNICODE); }
+function pr_dekod($t) { $i = strpos((string)$t, "\n"); $d = $i === false ? null : json_decode(substr($t, $i + 1), true); return is_array($d) ? $d : null; }
+function pr_tel($t) { return mb_substr(trim(preg_replace('/[^\d+ \/()-]/', '', (string)$t)), 0, 30); }
+/* Poruka na Telegram — samo ako su u config.php upisani TG_TOKEN i TG_CHAT */
+function tg_posalji($txt) {
+  if (defined('TG_PROBA_FAJL')) return @file_put_contents(TG_PROBA_FAJL, $txt . "\n", FILE_APPEND) !== false;   // samo za proveru (testovi)
+  if (!defined('TG_TOKEN') || !defined('TG_CHAT') || TG_TOKEN === '' || TG_CHAT === '') return false;
+  $url  = 'https://api.telegram.org/bot' . TG_TOKEN . '/sendMessage';
+  $post = http_build_query(['chat_id' => TG_CHAT, 'text' => $txt, 'disable_web_page_preview' => 'true']);
+  if (function_exists('curl_init')) {
+    $c = curl_init($url);
+    curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 6]);
+    $r = curl_exec($c); $kod = curl_getinfo($c, CURLINFO_HTTP_CODE); curl_close($c);
+    return $r !== false && $kod == 200;
+  }
+  $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => $post, 'timeout' => 6]]);
+  return @file_get_contents($url, false, $ctx) !== false;
+}
+
 /* Čišćenje starih ponuda — najviše jednom dnevno, pri objavi nove.
    Ponuda starija od PONUDE_DANA (podrazumevano 30) zamenjuje se kratkom stranicom
    „ponuda je istekla" sa kontaktom, a njena slika za pregled linka se briše.
@@ -50,7 +84,48 @@ function ponude_cisti($dir) {
       . ($vib !== '' ? '<a class="v" href="viber://chat?number=' . $e($vib) . '">' . $n[3] . '</a>' : '')
       . '</main></body></html>';
     if (@file_put_contents($p, $kratka) !== false) @touch($p, $t);   // datum ostaje — da se zna kad je ponuda napravljena
+    @unlink($dir . '/pracenje/' . substr($f, 0, 12) . '.php');       // istekla ponuda se više ne prati
   }
+}
+
+/* Kupac je otvorio ponudu — poziva je sama stranica ponude, bez šifre.
+   Broji se novo otvaranje tek ako isti pregledač nije gledao ponudu poslednjih 30 minuta.
+   Najviše 20 poruka dnevno po ponudi (zaštita od zloupotrebe). */
+if (($_GET['action'] ?? '') === 'otvoreno') {
+  http_response_code(204);
+  $b  = json_decode(file_get_contents('php://input'), true) ?: [];
+  $id = is_string($b['id'] ?? null) ? $b['id'] : '';
+  $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+  if (!preg_match('/^[0-9a-f]{12}$/', $id) || $ua === '' || preg_match('/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse|curl|wget|python/i', $ua)) exit;
+  $dir = ponude_dir();
+  $h = $dir . '/' . $id . '.html';
+  if (!is_file($h) || @filesize($h) < 4000) exit;            // nema je ili je istekla
+  $f = $dir . '/pracenje/' . $id . '.php';
+  if (!is_file($f)) exit;                                    // ponuda napravljena pre ove verzije
+  $fp = @fopen($f, 'c+'); if (!$fp) exit;
+  flock($fp, LOCK_EX);
+  $d = pr_dekod(stream_get_contents($fp)) ?: ['tel' => '', 'opis' => '', 'n' => 0, 'v' => [], 'tg' => []];
+  $v = substr(preg_replace('/[^a-z0-9]/', '', strtolower((string)($b['v'] ?? ''))), 0, 40);
+  $k = $v !== '' ? $v : substr(sha1(($_SERVER['REMOTE_ADDR'] ?? '') . $ua), 0, 16);
+  $sad = time();
+  $novo = !isset($d['v'][$k]) || $sad - (int)$d['v'][$k] >= 1800;
+  $d['v'][$k] = $sad;
+  if (count($d['v']) > 60) { arsort($d['v']); $d['v'] = array_slice($d['v'], 0, 60, true); }
+  $poruka = '';
+  if ($novo) {
+    $d['n'] = (int)($d['n'] ?? 0) + 1;
+    $dan = date('Ymd'); $bilo = (int)(($d['tg'] ?? [])[$dan] ?? 0);
+    if ($bilo < 20) {
+      $d['tg'] = [$dan => $bilo + 1];
+      $put = ' (' . $d['n'] . '. put)' . ($d['n'] >= 3 ? ' 🔥' : '');
+      $poruka = $d['tel'] !== '' ? '👁 ' . $d['tel'] . ' otvorio ponudu' . $put
+                                 : '👁 Otvorena ponuda bez broja: ' . $d['opis'] . $put;
+    }
+  }
+  ftruncate($fp, 0); rewind($fp); fwrite($fp, pr_kod($d)); fflush($fp);
+  flock($fp, LOCK_UN); fclose($fp);
+  if ($poruka !== '') tg_posalji($poruka);
+  exit;
 }
 
 $key = $_SERVER['HTTP_X_API_KEY'] ?? '';
@@ -68,13 +143,27 @@ if (($_GET['action'] ?? '') === 'prep') {
   out(true, $d);
 }
 
+/* Broj kupca upisan posle pravljenja linka — da poruka na Telegramu ima pravi broj */
+if (($_GET['action'] ?? '') === 'pracenje') {
+  $body = json_decode(file_get_contents('php://input'), true) ?: [];
+  if (!preg_match('/([0-9a-f]{12})\.html/', (string)($body['url'] ?? ''), $m)) out(false, null, 'Nepoznata ponuda.');
+  $f = ponude_dir() . '/pracenje/' . $m[1] . '.php';
+  if (!is_file($f)) out(true, null);
+  $fp = @fopen($f, 'c+'); if (!$fp) out(false, null, 'Ne mogu da otvorim fajl praćenja.');
+  flock($fp, LOCK_EX);
+  $d = pr_dekod(stream_get_contents($fp));
+  if ($d) { $d['tel'] = pr_tel($body['tel'] ?? ''); ftruncate($fp, 0); rewind($fp); fwrite($fp, pr_kod($d)); fflush($fp); }
+  flock($fp, LOCK_UN); fclose($fp);
+  out(true, null);
+}
+
 /* Objavljivanje ponude kao veb stranice — ne zahteva bazu */
 if (($_GET['action'] ?? '') === 'publish') {
   $body = json_decode(file_get_contents('php://input'), true) ?: [];
   $html = $body['html'] ?? '';
   if (!is_string($html) || strlen($html) < 100) out(false, null, 'Prazan sadržaj ponude.');
   if (strlen($html) > 8 * 1024 * 1024) out(false, null, 'Ponuda je prevelika (preko 8 MB).');
-  $dir = defined('PONUDE_DIR') ? PONUDE_DIR : __DIR__ . '/ponude';
+  $dir = ponude_dir();
   if (!is_dir($dir) && !@mkdir($dir, 0755, true)) out(false, null, 'Ne mogu da napravim folder ponude/. Napravite ga ručno u File Manager-u.');
   // prazan index.html — da se spisak ponuda ne može izlistati ako server prikazuje sadržaj foldera
   if (!file_exists($dir . '/index.html')) { @file_put_contents($dir . '/index.html', ''); @chmod($dir . '/index.html', 0644); }
@@ -100,9 +189,15 @@ if (($_GET['action'] ?? '') === 'publish') {
     }
   }
   $html = str_replace('__OG_IMAGE__', htmlspecialchars($og, ENT_QUOTES), $html);
+  // adresa na koju stranica ponude javlja da je otvorena (ovaj api.php)
+  $api = defined('PRACENJE_URL') ? PRACENJE_URL
+       : ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . ($_SERVER['SCRIPT_NAME'] ?? '/api.php');
+  $html = str_replace('__PRACENJE__', addslashes($api), $html);
   $file  = $dir . '/' . $token . '.html';
   if (@file_put_contents($file, $html) === false) out(false, null, 'Upis nije uspeo — proverite dozvole foldera ponude/ (treba 0755).');
   @chmod($file, 0644);
+  $pr = is_array($body['pr'] ?? null) ? $body['pr'] : [];
+  @file_put_contents(pr_fajl($dir, $token), pr_kod(['tel' => pr_tel($pr['tel'] ?? ''), 'opis' => mb_substr(trim((string)($pr['opis'] ?? '')), 0, 120), 'n' => 0, 'v' => [], 'tg' => []]));
   try { ponude_cisti($dir); } catch (Throwable $e) {}   // čišćenje nikad ne sme da omete objavu
   out(true, ['url' => $urlBase . '/' . $token . '.html']);
 }

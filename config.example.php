@@ -19,3 +19,15 @@ define('PONUDE_URL', 'https://pergola.aggroup.rs/ponude');
    0 = ponude se nikad ne brišu. ──
 define('PONUDE_DANA', 30);
 */
+
+/* ── Opciono: poruka na Telegram kad kupac otvori ponudu ──
+   „👁 064 123 4567 otvorio ponudu (2. put)", od trećeg otvaranja i 🔥.
+   1) U Telegramu otvorite @BotFather, pošaljite /newbot i pratite uputstvo.
+      Na kraju dobijete TOKEN (npr. 123456789:AAH...). Token nikome ne šaljite.
+   2) Otvorite svog novog bota i pošaljite mu bilo šta (npr. „zdravo").
+   3) U pregledaču otvorite: https://api.telegram.org/bot<TOKEN>/getUpdates
+      i nađite  "chat":{"id":123456789  — taj broj je TG_CHAT.
+   4) Dva reda ispod kopirajte u svoj config.php i između navodnika upišite token i broj.
+      Dok su prazni, poruke se ne šalju. Važi za ponude napravljene od tada. */
+define('TG_TOKEN', '');   // npr. '123456789:AAH...'
+define('TG_CHAT',  '');   // npr. '123456789'
