@@ -231,6 +231,12 @@ try {
     const tg = await pg.evaluate(async () => { await generateLinkProd('kopiraj'); pgLinkClose(); const v = window.__cap.html.replace(/<script>[\s\S]*?<\/script>/g, ''); return /Elektro priključak do mesta montaže \(za motor giljotine\)/.test(v) && /Motor i daljinski upravljač za giljotinu/.test(v); });
     ok(tg, 'sa giljotinom: motor u „uključeno", elektro priključak u „nije uključeno"');
     await pg.evaluate(() => { pgDodaci().length = 0; pgDodRender(); });
+    const pv = await pg.evaluate(() => { const o = pgProd, r = {}; for (const k of ['zip', 'staklo', null]) { pgProd = k; r[k || 'perg'] = pgPrviTekst(); } pgProd = o;
+      let a = ''; const al = window.alert, t = pgS.tel; window.alert = x => { a = x; }; pgTelSet(''); pgPrviOdgovor(); window.alert = al; pgTelSet(t); return { r, a, vidi: getComputedStyle(document.getElementById('pg_qPrviBtn')).display !== 'none' }; });
+    ok(pv.r.staklo.includes('za stakleni sistem') && pv.r.staklo.includes('koliko otvora želite da zastaklite') && pv.r.staklo.includes('fotografije terase') && pv.r.staklo.endsWith('STAKLENISISTEMI.RS')
+      && pv.r.zip.includes('za ZIP zavese') && pv.r.zip.includes('da zatvorite') && pv.r.zip.endsWith('ZIPZAVESE.RS')
+      && pv.r.perg.includes('za pergolu') && pv.r.perg.includes('mere terase') && pv.r.perg.endsWith('PERGOLA.RS') && !/undefined/.test(JSON.stringify(pv.r)), '„Prvi odgovor na upit": tekst za staklo, ZIP i pergolu sa sajtom brenda', JSON.stringify(pv.r).slice(0, 200));
+    ok(pv.a.includes('broj kupca') && pv.vidi, 'bez broja traži broj; dugme se vidi', JSON.stringify(pv));
     await pg.tap('#pg_qProd [data-pr="perg"]');
     ok(await pg.inputValue('#pg_qPrice') === '4100' && await pg.evaluate(() => pgDodaci().length) === 0 && !(await pg.evaluate(() => document.body.classList.contains('prod'))), 'nazad na pergolu: sve kao pre, dodaci pergole netaknuti');
     ok(!pg.gr.length, 'bez grešaka', pg.gr.join(' ¦ '));

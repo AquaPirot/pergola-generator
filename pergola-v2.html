@@ -351,7 +351,7 @@ body.qmode.prod .d3d{display:none}
     <div class="logo-icon">AG</div>
     <div><h1>AG GROUP</h1><div class="subtitle">PERGOLA.RS &nbsp;|&nbsp; PROHORECA.RS &nbsp;—&nbsp; Generator Tehničkih Crteža</div></div>
   </div>
-  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v80</div>
+  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v81</div>
 </header>
 
 <div class="view-bar">
@@ -395,6 +395,8 @@ body.qmode.prod .d3d{display:none}
             <div class="form-group"><label>Broj kupca <span class="unit">(Viber)</span></label>
               <input type="tel" class="prep" id="pg_qTel" inputmode="tel" autocomplete="off" placeholder="npr. 064 123 4567" oninput="pgTelSet(this.value)"></div>
           </div>
+          <button type="button" class="sm-btn" id="pg_qPrviBtn" onclick="pgPrviOdgovor()" style="width:100%;margin:-4px 0 12px;background:#efedfd;color:#4a3cc9;border-color:#c9c2f7;font-weight:700">&#128172; Prvi odgovor na upit &rarr; Viber <span style="font-weight:500;opacity:.75">(traži otvore, mere i sliku)</span></button>
+          <div id="pg_qPrviNap" hidden style="margin:-6px 0 12px;padding:9px 11px;border-radius:9px;background:#efedfd;color:#3b2f9e;font-size:13px;line-height:1.45"></div>
           <div class="form-row single q-perg"><div class="form-group"><label>Pergola</label>
             <div class="type-selector" id="pg_qType" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:0">
               <div class="type-option active" data-qt="klasicna" onclick="pgQType(this)"><span class="type-icon">&#9698;</span><span class="type-name">Klasična</span></div>
@@ -3671,6 +3673,30 @@ function pgViberRacunar(n){
   pgKopiraj(txt,document.getElementById('pg_porukaViberBtn'),'Viber');
   if(nap){nap.hidden=false;nap.innerHTML='&#10003; <b>Poruka je kopirana.</b> Viber na računaru ne prima ceo tekst kroz link — '+(n?'u razgovoru koji se otvorio':'otvorite razgovor sa kupcem,')+' kliknite u polje za poruku i pritisnite <b>Ctrl+V</b>'+(/Mac/.test(navigator.platform||'')?' (Cmd+V)':'')+'.';}
   if(n)location.href='viber://chat?number=%2B'+n;
+}
+/* Prvi odgovor na upit iz oglasa — pre ponude: hvala, koliko otvora / mere, i fotografija.
+   Tekst prati izabrani proizvod (pergola, ZIP, staklo) i potpisuje se sajtom tog brenda. */
+function pgPrviTekst(){
+  const z=pgProd==='zip',st=pgProd==='staklo';
+  const sta=z?'ZIP zavese':st?'stakleni sistem':'pergolu';
+  const pit=z?['koliko otvora želite da zatvorite','okvirne mere svakog otvora (širina × visina)','da li se zavese montiraju na pergolu, nadstrešnicu ili zid']
+           :st?['koliko otvora želite da zastaklite','okvirne mere svakog otvora (širina × visina)','da li iznad terase postoji krov, nadstrešnica ili pergola']
+           :['okvirne mere terase (širina × dubina)','da li se pergola kači na zid kuće ili je samostojeća'];
+  const sajt=z?'ZIPZAVESE.RS':st?'STAKLENISISTEMI.RS':'PERGOLA.RS';
+  return 'Poštovani,\nhvala Vam na upitu za '+sta+'.\n\nDa bismo Vam napravili najbolji predlog i tačnu ponudu, molimo Vas da nam javite:\n'
+    +pit.map(x=>'• '+x).join('\n')
+    +'\n\nPošaljite nam i jednu ili dve fotografije terase — tako ćemo steći pravi utisak o prostoru i predložiti rešenje koje Vam najviše odgovara.\n\nSrdačan pozdrav,\nAG GROUP — '+sajt;
+}
+function pgPrviOdgovor(){
+  const n=pgTelIntl(),txt=pgPrviTekst(),b=document.getElementById('pg_qPrviBtn'),nap=document.getElementById('pg_qPrviNap');
+  if(!n){alert('Upišite broj kupca (Viber).');const t=document.getElementById('pg_qTel');if(t)t.focus();return;}
+  if(pgRacunar()){   // Viber na računaru prima samo 100 znakova kroz link — tekst ide preko klipborda
+    pgKopiraj(txt,null,'');
+    if(nap){nap.hidden=false;nap.innerHTML='&#10003; <b>Poruka je kopirana.</b> U razgovoru koji se otvorio kliknite u polje za poruku i pritisnite <b>Ctrl+V</b>.';}
+    location.href='viber://chat?number=%2B'+n;return;
+  }
+  try{if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{});}catch(e){}
+  location.href='viber://chat?number=%2B'+n+'&draft='+encodeURIComponent(txt);
 }
 function pgPorukaViberIzbor(){pgPracenjeTel();if(pgRacunar())return pgViberRacunar('');location.href='viber://forward?text='+encodeURIComponent(pgPorukaTekst());}
 function pgPorukaViber(){
