@@ -88,12 +88,8 @@ function ponude_cisti($dir) {
   }
 }
 
-/* Kupac je otvorio ponudu — poziva je sama stranica ponude, bez šifre.
-   Broji se novo otvaranje tek ako isti pregledač nije gledao ponudu poslednjih 30 minuta.
-   Najviše 20 poruka dnevno po ponudi (zaštita od zloupotrebe). */
-if (($_GET['action'] ?? '') === 'otvoreno') {
-  http_response_code(204);
-  $b  = json_decode(file_get_contents('php://input'), true) ?: [];
+/* Zahtev sa stranice ponude: vraća putanju fajla praćenja ili prekida (bot, nepoznata ili istekla ponuda) */
+function pr_sa_ponude($b) {
   $id = is_string($b['id'] ?? null) ? $b['id'] : '';
   $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
   if (!preg_match('/^[0-9a-f]{12}$/', $id) || $ua === '' || preg_match('/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse|curl|wget|python/i', $ua)) exit;
@@ -101,7 +97,20 @@ if (($_GET['action'] ?? '') === 'otvoreno') {
   $h = $dir . '/' . $id . '.html';
   if (!is_file($h) || @filesize($h) < 4000) exit;            // nema je ili je istekla
   $f = $dir . '/pracenje/' . $id . '.php';
-  if (!is_file($f)) exit;                                    // ponuda napravljena pre ove verzije
+  if (!is_file($f)) exit;                                    // ponuda napravljena pre v79
+  return $f;
+}
+/* ime, broj, sistem, mera i cena za poruku — starije ponude (v79–v81) imaju samo broj i kratak opis */
+function pr_ko($d) { return trim(($d['ime'] ?? '') !== '' ? $d['ime'] . ', ' . ($d['tel'] ?? '') : ($d['tel'] ?? ''), ', '); }
+
+/* Kupac je otvorio ponudu — poziva je sama stranica ponude, bez šifre.
+   Broji se novo otvaranje tek ako isti pregledač nije gledao ponudu poslednjih 30 minuta.
+   Najviše 20 poruka dnevno po ponudi (zaštita od zloupotrebe). */
+if (($_GET['action'] ?? '') === 'otvoreno') {
+  http_response_code(204);
+  $b  = json_decode(file_get_contents('php://input'), true) ?: [];
+  $f  = pr_sa_ponude($b);
+  $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
   $fp = @fopen($f, 'c+'); if (!$fp) exit;
   flock($fp, LOCK_EX);
   $d = pr_dekod(stream_get_contents($fp)) ?: ['tel' => '', 'opis' => '', 'n' => 0, 'v' => [], 'tg' => []];
@@ -114,13 +123,43 @@ if (($_GET['action'] ?? '') === 'otvoreno') {
   $poruka = '';
   if ($novo) {
     $d['n'] = (int)($d['n'] ?? 0) + 1;
-    $dan = date('Ymd'); $bilo = (int)(($d['tg'] ?? [])[$dan] ?? 0);
-    if ($bilo < 20) {
-      $d['tg'] = [$dan => $bilo + 1];
-      $put = ' (' . $d['n'] . '. put)' . ($d['n'] >= 3 ? ' 🔥' : '');
-      $poruka = $d['tel'] !== '' ? '👁 ' . $d['tel'] . ' otvorio ponudu' . $put
-                                 : '👁 Otvorena ponuda bez broja: ' . $d['opis'] . $put;
+    if ($d['n'] === 3) {   // na Telegram samo jednom: kad kupac otvori ponudu treći put
+      $ko = pr_ko($d);
+      $poruka = '🔥 Ponudu otvorio 3. put: ' . ($ko !== '' ? $ko : 'kupac bez broja') . "\n"
+              . (isset($d['sistem']) ? trim($d['sistem'] . ' ' . $d['dim']) . ' · ' . $d['cena'] . "\n" . $d['url'] : $d['opis']);
     }
+  }
+  ftruncate($fp, 0); rewind($fp); fwrite($fp, pr_kod($d)); fflush($fp);
+  flock($fp, LOCK_UN); fclose($fp);
+  if ($poruka !== '') tg_posalji($poruka);
+  exit;
+}
+
+/* Kupac je kliknuo odgovor ispod cene („Šta mislite o ponudi?").
+   Svaki odgovor se upisuje; na Telegram ide samo „U načelu mi je prihvatljivo", najviše jednom dnevno po ponudi. */
+if (($_GET['action'] ?? '') === 'klik') {
+  http_response_code(204);
+  $b = json_decode(file_get_contents('php://input'), true) ?: [];
+  $odg = ['prihvatljivo' => 'U načelu mi je prihvatljivo, možemo se čuti da dogovorimo dalje korake', 'budzet' => 'Iznad mog budžeta',
+          'kasnije' => 'U redu mi je, ali radiću za par meseci', 'info' => 'Informativno sam gledao', 'pitanje' => 'Imam pitanje'];
+  $k = is_string($b['k'] ?? null) ? $b['k'] : '';
+  if (!isset($odg[$k])) exit;
+  $f = pr_sa_ponude($b);
+  $fp = @fopen($f, 'c+'); if (!$fp) exit;
+  flock($fp, LOCK_EX);
+  $d = pr_dekod(stream_get_contents($fp));
+  if (!$d) { flock($fp, LOCK_UN); fclose($fp); exit; }
+  $d['odg'] = array_slice(array_merge($d['odg'] ?? [], [[$k, time()]]), -30);
+  $poruka = '';
+  if ($k === 'prihvatljivo' && ($d['prih'] ?? '') !== date('Ymd')) {
+    $d['prih'] = date('Ymd');
+    $r = ['✅ U NAČELU PRIHVATA PONUDU'];
+    if (($d['ime'] ?? '') !== '') $r[] = 'Ime: ' . $d['ime'];
+    $r[] = 'Telefon: ' . (($d['tel'] ?? '') !== '' ? $d['tel'] : 'nije upisan');
+    $r[] = 'Odgovor: ' . $odg[$k];
+    if (isset($d['sistem'])) { $r[] = 'Sistem: ' . $d['sistem']; $r[] = 'Dimenzije: ' . $d['dim']; $r[] = 'Cena: ' . $d['cena']; $r[] = 'Ponuda: ' . $d['url']; }
+    else $r[] = 'Ponuda: ' . ($d['opis'] ?? '');
+    $poruka = implode("\n", $r);
   }
   ftruncate($fp, 0); rewind($fp); fwrite($fp, pr_kod($d)); fflush($fp);
   flock($fp, LOCK_UN); fclose($fp);
@@ -197,7 +236,9 @@ if (($_GET['action'] ?? '') === 'publish') {
   if (@file_put_contents($file, $html) === false) out(false, null, 'Upis nije uspeo — proverite dozvole foldera ponude/ (treba 0755).');
   @chmod($file, 0644);
   $pr = is_array($body['pr'] ?? null) ? $body['pr'] : [];
-  @file_put_contents(pr_fajl($dir, $token), pr_kod(['tel' => pr_tel($pr['tel'] ?? ''), 'opis' => mb_substr(trim((string)($pr['opis'] ?? '')), 0, 120), 'n' => 0, 'v' => [], 'tg' => []]));
+  $pt = function ($k, $n) use ($pr) { return mb_substr(trim((string)($pr[$k] ?? '')), 0, $n); };
+  @file_put_contents(pr_fajl($dir, $token), pr_kod(['tel' => pr_tel($pr['tel'] ?? ''), 'ime' => $pt('ime', 80), 'opis' => $pt('opis', 120),
+    'sistem' => $pt('sistem', 120), 'dim' => $pt('dim', 120), 'cena' => $pt('cena', 120), 'url' => $urlBase . '/' . $token . '.html', 'n' => 0, 'v' => [], 'tg' => []]));
   try { ponude_cisti($dir); } catch (Throwable $e) {}   // čišćenje nikad ne sme da omete objavu
   out(true, ['url' => $urlBase . '/' . $token . '.html']);
 }

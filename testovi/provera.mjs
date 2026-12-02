@@ -120,6 +120,10 @@ try {
     const nav = await pg.evaluate(async () => { let u = ''; window.pgPorukaViber = () => { u = 'viber://chat?number=%2B' + pgTelIntl() + '&draft=' + encodeURIComponent(pgPorukaTekst()); }; pgQApply(); await generateLink('viber'); return decodeURIComponent(u); });
     ok(nav.startsWith('viber://chat?number=+381641234567&draft=Poštovani') && nav.includes('16 × 4 m (2 spojena sistema)') && nav.includes('https://primer.rs/ponude/proba.html'), '„Pošalji na Viber" pravi link sa brojem, porukom i brojem sistema', nav.slice(0, 120));
     const h = await pg.evaluate(() => window.__cap.html);
+    const od = await pg.evaluate(() => { const h = window.__cap.html, pr = window.__cap.pr; return { iza: /class="price">[\s\S]*?<\/div><\/div>\s*<div class="odg" id="odg"><h4>Šta mislite o ponudi\?<\/h4>/.test(h), n: (h.match(/onclick="odg\(this\)"/g) || []).length, prvo: /data-k="prihvatljivo" onclick/.test(h) && /<button type="button" class="p" data-k="prihvatljivo"/.test(h), bes: h.includes('Kad prihvatite ponudu, merenje i 3D prikaz su besplatni.'), tel: pr.tel, cena: pr.cena, rok: /Ponuda važi do (\d\d)\.(\d\d)\.(\d{4})\./.exec(h) }; });
+    const dan = od.rok ? Math.round((new Date(+od.rok[3], od.rok[2] - 1, +od.rok[1]) - new Date(new Date().toDateString())) / 864e5) : -1;
+    ok(od.iza && od.n === 5 && od.prvo && od.bes, 'ponuda: „Šta mislite o ponudi?" odmah ispod cene, 5 odgovora, prvi istaknut', JSON.stringify(od).slice(0, 200));
+    ok(od.tel === '+381641234567' && /EUR$/.test(od.cena) && dan === 15, 'za Telegram broj +381…, cena; ponuda važi 15 dana', JSON.stringify({ tel: od.tel, cena: od.cena, dan }));
     ok(/Spojeni sistemi<\/span><b>2 × 800 × 400 cm/.test(h) && h.includes('2 spojena sistema') && h.includes('samostojeća'), 'ponuda: spojeni sistemi i samostojeća pišu u specifikaciji');
     // prozor „Link za kupca" staje na ekran
     const m = await pg.evaluate(() => { const r = document.querySelector('#pg_linkOverlay .start-modal').getBoundingClientRect(); const z = [...document.querySelectorAll('#pg_linkOverlay .l2 .sm-btn')].map(x => x.getBoundingClientRect().bottom); return { top: r.top, bottom: Math.max(...z), vh: innerHeight, sw: document.documentElement.scrollWidth, vw: innerWidth }; });
@@ -150,6 +154,8 @@ try {
     ok(r.v && r.v.join() === 'biofix,klasicna' && r.cene.join('|') === '2.450 EUR|3.200 EUR', 'jeftinija levo: BIOFIX 2.450, Klasična 3.200', JSON.stringify(r.cene));
     ok(r.red.includes('Za sva godišnja doba') && r.red.includes('✓ sa dimerom') && r.red.includes('3D Blockout cerada') && !/pokvari/.test(r.red), 'tabela razlika ima dogovorene tekstove');
     ok(r.p.includes('dve varijante — BIOFIX i Klasičnu pergolu') && r.og === 'Ponuda 4 × 3 m — BIOFIX ili Klasična' && r.tip === 'klasicna', 'poruka, naslov za Viber i vraćanje stanja', r.p.slice(0, 90));
+    const ov = await pg.evaluate(() => { const h = window.__cap.html, pr = window.__cap.pr; return { blok: /<div class="vv">[\s\S]*?<\/div>\s*<div class="sec">\s*<div class="odg" id="odg">/.test(h), cta: h.includes('class="cta odgc"'), pon: (h.match(/var ODG_PON=("[^"]*")/) || [])[1], sis: pr.sistem, cena: pr.cena, dim: pr.dim }; });
+    ok(ov.blok && ov.cta && ov.pon === '"BIOFIX ili Klasična, 4 × 3 m"' && ov.sis === 'BIOFIX ili Klasična' && ov.cena === 'BIOFIX 2.450 EUR, Klasična 3.200 EUR' && ov.dim === '4 × 3 m', 'dve varijante: „Šta mislite o ponudi?" ispod kartica; za Telegram obe cene', JSON.stringify(ov));
     ok(!pg.gr.length, 'bez grešaka', pg.gr.join(' ¦ '));
     // naši brendovi u ponudi
     const br = await pg.evaluate(async () => {
@@ -226,7 +232,7 @@ try {
     const tx = await pg.evaluate(() => { const h = window.__cap.html, v = h.replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/, ''); return { gilj: /giljotin/i.test(v), el: /Elektro/.test(v), rok: /Ponuda važi do \d\d\.\d\d\.\d{4}\. zbog rasporeda montaža\./.test(v), s200: v.includes('PREKO 200 MONTAŽA GODIŠNJE'), serv: v.includes('<div class="w"><b>SERVIS I REZERVNI DELOVI 5 GODINA, BILO GDE U SRBIJI</b><span>Garancija 2 godine na sve elemente. Posle garancije dolazimo na Vašu adresu sa delovima iz naše fabrike.</span>'), g2: /GARANCIJA 2 GODINE|PREKO 10 GODINA/.test(v), vid: v.includes('Proizvodimo u Pirotu, montiramo i servisiramo u celoj Srbiji.'), kup: v.includes('id="kupw"') && h.indexOf('id="kupw"') < h.indexOf('id="galwrap"'), pr: h.includes("var api='__PRACENJE__'"), tel: window.__cap.pr && window.__cap.pr.tel }; });
     ok(!tx.gilj && !tx.el, 'samo klizno i vrata: tekst ne pominje giljotinu ni elektro priključak', JSON.stringify(tx));
     ok(tx.rok && tx.s200 && tx.serv && !tx.g2 && tx.vid && tx.kup, 'rok sa razlogom, 200 montaža, široka kartica servisa, rečenica ispod videa, „Kažu naši kupci" iznad radova', JSON.stringify(tx));
-    ok(tx.pr && tx.tel === '064 123 4567', 'praćenje: mesto za adresu u ponudi, broj kupca ide serveru', JSON.stringify(tx));
+    ok(tx.pr && tx.tel === '+381641234567', 'praćenje: mesto za adresu u ponudi, broj kupca ide serveru', JSON.stringify(tx));
     await pg.tap('#pg_qDod [data-add="giljotina"]'); await fill(2, 'w', 300); await fill(2, 'h', 200);
     const tg = await pg.evaluate(async () => { await generateLinkProd('kopiraj'); pgLinkClose(); const v = window.__cap.html.replace(/<script>[\s\S]*?<\/script>/g, ''); return /Elektro priključak do mesta montaže \(za motor giljotine\)/.test(v) && /Motor i daljinski upravljač za giljotinu/.test(v); });
     ok(tg, 'sa giljotinom: motor u „uključeno", elektro priključak u „nije uključeno"');

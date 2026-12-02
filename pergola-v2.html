@@ -351,7 +351,7 @@ body.qmode.prod .d3d{display:none}
     <div class="logo-icon">AG</div>
     <div><h1>AG GROUP</h1><div class="subtitle">PERGOLA.RS &nbsp;|&nbsp; PROHORECA.RS &nbsp;—&nbsp; Generator Tehničkih Crteža</div></div>
   </div>
-  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v81</div>
+  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v82</div>
 </header>
 
 <div class="view-bar">
@@ -662,7 +662,7 @@ body.qmode.prod .d3d{display:none}
               <div class="form-group"><label>Valuta</label><select id="pg_priceCur"><option value="EUR">EUR</option><option value="RSD">RSD</option></select></div>
             </div>
             <div class="form-row single">
-              <div class="form-group"><label>Ponuda važi <span class="unit">(dana)</span></label><input type="number" id="pg_rokDana" value="7" min="1" max="90" step="1"></div>
+              <div class="form-group"><label>Ponuda važi <span class="unit">(dana)</span></label><input type="number" id="pg_rokDana" value="15" min="1" max="90" step="1"></div>
             </div>
             <div class="info-note">Upišite cenu koju nudite kupcu — tačno ta cifra stoji u ponudi. Uslovi plaćanja idu dole u Uslove.</div>
           </div>
@@ -1205,7 +1205,7 @@ function pgSelectPriceMode(el){document.querySelectorAll('#pg_priceModeSel .type
 function pgPriceModeUI(){const fix=pgS.priceMode!=='m2';document.getElementById('pg_priceFixWrap').style.display=fix?'block':'none';document.getElementById('pg_priceM2Wrap').style.display=fix?'none':'block';}
 /* Popust za potvrdu u roku — redovna cena je ponuđena cena uvećana za toliko */
 
-function pgRokDana(){return Math.max(1,Math.min(90,parseInt(pgS.rokDana)||7));}
+function pgRokDana(){return Math.max(1,Math.min(90,parseInt(pgS.rokDana)||15));}
 function pgPrice(){if(pgS.priceMode!=='m2')return parseFloat(pgS.priceFix)||0;return pgTA()*(pgPrices[pgS.type]||0);}
 
 /* ═══ TEHNIČKA UPOZORENJA ═══ */
@@ -1257,7 +1257,7 @@ function pgRenderWarnings(){
 
 /* ═══ POČETNI EKRAN ═══ */
 const PG_DEF_S={type:'bioklimatska',count:1,ral:'7016',hasWallBase:false,wallBaseH:40,postHeight:190,sharedPost:true,hasWallTube:false,wallTubeProfile:'80x40',wallTubeW:4,wallTubeH:8,drain:'none',showPrice:false,ceradaBoja:'',motorSides:['none','none','none'],gaps:[0,0],align:'back',mount:'zid',steelPosts:2,steelProfile:100,samoTip:'stubovi',depth:1,model:'bio-3',priceMode:'fix',lang:'sr'};
-const PG_DEF_F={pg_rokDana:'7',pg_wallHeight:'262',pg_passHeight:'230',pg_postsPerPergola:'3',pg_postW:'12',pg_postD:'12',pg_projectName:'',pg_notes:'',pg_customRal:'',pg_wallBaseH:'40',pg_postHeight:'190',pg_tubeW:'40',pg_tubeH:'80',pg_drain:'none',pg_ceradaBoja:'',pg_steelProfile:'100',pg_priceFix:'',pg_rok:'10–20 dana',pw_0:'500',pp_0:'400',pm_0:'none',pw_1:'500',pp_1:'400',pm_1:'none',pw_2:'500',pp_2:'400',pm_2:'none',pg_gap_0:'0',pg_gap_1:'0'};
+const PG_DEF_F={pg_rokDana:'15',pg_wallHeight:'262',pg_passHeight:'230',pg_postsPerPergola:'3',pg_postW:'12',pg_postD:'12',pg_projectName:'',pg_notes:'',pg_customRal:'',pg_wallBaseH:'40',pg_postHeight:'190',pg_tubeW:'40',pg_tubeH:'80',pg_drain:'none',pg_ceradaBoja:'',pg_steelProfile:'100',pg_priceFix:'',pg_rok:'10–20 dana',pw_0:'500',pp_0:'400',pm_0:'none',pw_1:'500',pp_1:'400',pm_1:'none',pw_2:'500',pp_2:'400',pm_2:'none',pg_gap_0:'0',pg_gap_1:'0'};
 /* Program se otvara pravo na unos, sa početnim vrednostima. „Poslednji unos" (u kartici Projekti)
    vraća ono što je bilo uneto pre zatvaranja. */
 function pgPoslednji(){
@@ -2003,7 +2003,7 @@ function pgGather(){
   pgS.drain=document.getElementById('pg_drain').value;
   pgS.showPrice=document.getElementById('pg_showPrice').checked;
   pgS.priceFix=parseFloat(document.getElementById('pg_priceFix').value)||0;
-  pgS.rokDana=parseInt(document.getElementById('pg_rokDana').value)||7;
+  pgS.rokDana=parseInt(document.getElementById('pg_rokDana').value)||15;
   pgS.hasWallTube=document.getElementById('pg_hasWallTube').checked;
   if(pgS.hasWallTube&&pgS.wallTubeProfile==='custom'){pgS.wallTubeH=parseInt(document.getElementById('pg_tubeH').value||100)/10;pgS.wallTubeW=parseInt(document.getElementById('pg_tubeW').value||40)/10;}
   pgS.steelProfile=parseInt(document.getElementById('pg_steelProfile').value)||100;
@@ -3000,6 +3000,7 @@ function pgJedanTelo(o,row,draw){
   ${o.cena?`<div class="price"><div class="lbl">${esc(o.L.cena)}</div>`+
            `<div class="val">${esc(o.cena)}${o.pdv?`<i>${esc(o.pdv)}</i>`:''}</div>${o.cenaRaz?`<div class="sub">${esc(o.cenaRaz)}</div>`:''}</div>`
           :`<div class="price"><div class="lbl">${esc(o.L.cenaUpit)}</div><div class="val">${esc(o.L.naUpit)}</div><div class="sub">${esc(o.L.upit2)}</div></div>`}
+  ${pgOdgBlok(o)}
   ${o.slika3d?`<h3>${esc(o.L.d3)}</h3><div class="card d3"><img src="${o.slika3d}" alt="${esc(o.L.d3)}" onclick="zoom(this.src)"></div>`:''}
   <h3>${esc(o.L.spec)}</h3>
   <div class="card">${o.spec.map(r=>row(r[0],r[1])).join('')}</div>
@@ -3016,6 +3017,22 @@ function pgJedanTelo(o,row,draw){
   <div class="card"><ul class="usl">${o.ukljuceno.map(u=>`<li><span class="ut">${esc(u.t)}</span>${u.zh}</li>`).join('')}</ul></div>
 `;
 }
+/* „Šta mislite o ponudi?" — pet odgovora ispod cene. Odgovor se beleži odmah na klik (server);
+   na Telegram stiže samo „U načelu mi je prihvatljivo". Viber poruka je dodatak, ako kupac želi. */
+const PG_ODG=[
+  ['prihvatljivo','U načelu mi je prihvatljivo, možemo se čuti da dogovorimo dalje korake','<path d="M20 6 9 17l-5-5"/>'],
+  ['budzet','Iznad mog budžeta','<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2M3 10h18"/>'],
+  ['kasnije','U redu mi je, ali radiću za par meseci','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+  ['info','Informativno sam gledao','<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
+  ['pitanje','Imam pitanje','<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>']
+];
+function pgOdgBlok(o){
+  if(!o.odg)return '';
+  return `<div class="odg" id="odg"><h4>Šta mislite o ponudi?</h4>
+  ${PG_ODG.map((x,i)=>`<button type="button"${i?'':' class="p"'} data-k="${x[0]}" onclick="odg(this)"><svg viewBox="0 0 24 24" aria-hidden="true">${x[2]}</svg><span>${esc(x[1])}</span><em>&#10003; Izabrano</em></button>`).join('')}
+  <div class="odgh" id="odgh" hidden></div>
+  <p class="odgp">Kad prihvatite ponudu, merenje i 3D prikaz su besplatni. Vaš odgovor stiže direktno Aleksandru.</p></div>`;
+}
 /* ponuda drugog brenda: fotografija brenda → cena → stavke sa crtežima → opis → uključeno */
 function pgProizvodTelo(o,row,draw){
   const L=o.L;
@@ -3025,6 +3042,7 @@ function pgProizvodTelo(o,row,draw){
   ${o.klijent?`<h3>${esc(L.ponudaZa)} ${esc(o.klijent)}</h3>`:''}
   ${o.cena?`<div class="price"><div class="lbl">${esc(L.cena)}</div><div class="val">${esc(o.cena)}${o.pdv?`<i>${esc(o.pdv)}</i>`:''}</div>${o.cenaRaz?`<div class="sub">${esc(o.cenaRaz)}</div>`:''}</div>`
           :`<div class="price"><div class="lbl">${esc(L.cenaUpit)}</div><div class="val">${esc(L.naUpit)}</div><div class="sub">${esc(L.upit2)}</div></div>`}
+  ${pgOdgBlok(o)}
   <h3>${esc(L.dodH)}</h3>${pgDodKarte(o)}
   <h3>${esc(L.opisH)}</h3>
   <div class="card txt"><p>${esc(o.opis)}</p></div>
@@ -3064,6 +3082,7 @@ function pgVarTelo(o,row,draw){
   ${o.klijent?`<p class="kl">${esc(L.ponudaZa)} ${esc(o.klijent)}</p>`:''}</div>
 <div class="vv">${o.var.map(karta).join('')}</div>
 <div class="sec">
+  ${pgOdgBlok(o)}
   <h3>${esc(L.razlike)}</h3>
   <table class="raz"><tr><th></th><th>${esc(o.var[0].k)}</th><th>${esc(o.var[1].k)}</th></tr>
   ${o.raz.map(r=>`<tr><td>${esc(r[0])}</td><td${tc(r[1])}>${esc(r[1])}</td><td${tc(r[2])}>${esc(r[2])}</td></tr>`).join('')}</table>
@@ -3199,6 +3218,30 @@ footer a{color:inherit;text-decoration:none;font-weight:700}
 .cta a{flex:1;text-align:center;padding:13px;border-radius:11px;text-decoration:none;font-weight:800;font-size:14px}
 .cta .call{background:var(--navy);color:#fff}
 .cta .vib{background:var(--gold);color:#fff}
+.cta .ik,.cta .odgb{display:none}
+.cta.odgc .odgb{display:block;flex:1 1 auto;background:var(--navy);color:#fff}
+.cta.odgc:not(.da) .call,.cta.odgc:not(.da) .vib{flex:0 0 50px;padding:13px 0;font-size:17px;line-height:1}
+.cta.odgc:not(.da) .call{background:#fff;color:var(--navy);border:1.5px solid var(--bd)}
+.cta.odgc:not(.da) .lb{display:none}
+.cta.odgc:not(.da) .ik{display:inline}
+.cta.odgc.da .odgb{display:none}
+.odg{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0 4px}
+.odg h4{margin:0 0 10px;font-size:15px;color:var(--navy)}
+.odg button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:0 0 8px;padding:10px 12px;border-radius:11px;
+  border:1.5px solid var(--bd);background:#fff;color:var(--navy);font:600 14px/1.35 inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.odg button svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.odg button span{flex:1}
+.odg button em{display:none;font-style:normal;font-size:12px;font-weight:800;color:var(--gold);white-space:nowrap}
+.odg button.p{background:var(--gold);border-color:var(--gold);color:#fff}
+.odg button.p svg{stroke:#fff}
+.odg button:active{filter:brightness(.93)}
+.odg button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,148,78,.25)}
+.odg button.on em{display:inline}
+.odg button.p.on em{color:#fff}
+.odgh{background:#fbf6ee;border-radius:11px;padding:11px 12px;margin:2px 0 8px;font-size:13.5px;line-height:1.5;color:var(--tx)}
+.odgh a{display:inline-block;margin:8px 8px 0 0;padding:9px 13px;border-radius:9px;text-decoration:none;font-weight:800;font-size:13px;background:var(--gold);color:#fff}
+.odgh a.t{background:var(--navy)}
+.odgp{font-size:12px;color:var(--mut);margin:4px 2px 0;line-height:1.45}
 footer{padding:18px 16px 26px;text-align:center;color:var(--mut);font-size:11.5px}
 footer b{display:block;color:var(--navy);font-size:13px;letter-spacing:.5px}
 .intro{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:18px 16px 20px;text-align:center}
@@ -3278,9 +3321,10 @@ ${o.var?pgVarTelo(o,row,draw):(o.prod?pgProizvodTelo(o,row,draw):pgJedanTelo(o,r
     <p style="font-size:12px;color:var(--mut);padding:8px 4px 0">${esc(o.L.zoomP)}</p>
   </div>
 </div>
-<div class="cta">
-  <a class="call" href="tel:${o.telRaw}">&#128222; ${esc(o.L.pozovi)}</a>
-  <a class="vib" href="viber://chat?number=${o.viber}">${esc(o.L.viber)}</a>
+<div class="cta${o.odg?' odgc':''}" id="cta">
+  ${o.odg?`<a class="odgb" href="#odg" onclick="document.getElementById('odg').scrollIntoView({behavior:'smooth',block:'center'});return false">Odgovorite na ponudu &rarr;</a>`:''}
+  <a class="call" href="tel:${o.telRaw}" aria-label="${esc(o.L.pozovi)}">&#128222;<span class="lb"> ${esc(o.L.pozovi)}</span></a>
+  <a class="vib" href="viber://chat?number=${o.viber}" aria-label="${esc(o.L.viber)}"><span class="ik">&#128172;</span><span class="lb">${esc(o.L.viber)}</span></a>
 </div>
 <footer><b>${esc(o.firma)}</b>${(o.brendovi||[]).length?[{d:o.domeni}].concat(o.brendovi).map(b=>b.url?`<a href="${b.url}" target="_blank" rel="noopener">${esc(b.d)}</a>`:esc(b.d)).join(' &nbsp;•&nbsp; '):esc(o.domeni)}<br>${esc(o.tel)} &nbsp;•&nbsp; ${esc(o.L.proizvod)}<br><span style="opacity:.7">${esc(o.L.ponuda)} ${esc(o.broj)} &nbsp;•&nbsp; ${esc(o.datum)}</span></footer>
 <div id="lb" onclick="this.classList.remove('on')"><span class="x">&times;</span><img id="lbi" alt=""></div><script>
@@ -3340,6 +3384,37 @@ function vt(i,sk){
   function fin(){if(n)document.getElementById('galwrap').classList.add('on');}
   if(bases.length)next(1);
 })();
+/* Šta mislite o ponudi: odgovor se pamti na ovom telefonu i odmah javlja serveru (osim sa vašeg uređaja) */
+var ODG_PON=${JSON.stringify(o.odgPon||o.model||'')},ODG_VIB='viber://chat?number=${o.viber}',ODG_TEL='tel:${o.telRaw}',ODG_T=${JSON.stringify(Object.fromEntries(PG_ODG.map(x=>[x[0],x[1]])))};
+var ODG_H={prihvatljivo:'Hvala! Aleksandar će Vas kontaktirati da se dogovorite oko daljih koraka.',budzet:'Hvala na iskrenosti. Ako želite, napišite nam okvirni budžet — potražićemo rešenje koje mu odgovara.',
+  kasnije:'Hvala! Kad budete spremni, javite se — ponudu ćemo osvežiti.',info:'Hvala na odgovoru! Ako zatreba, tu smo.',pitanje:'Napišite nam pitanje ili nas pozovite — rado ćemo odgovoriti.'};
+function odgId(){return (location.pathname.match(/([0-9a-f]{12})\\.html$/)||[])[1]||'';}
+function odgPrikazi(k){
+  var b=document.querySelectorAll('#odg button');if(!b.length)return;
+  for(var i=0;i<b.length;i++)b[i].classList.toggle('on',b[i].getAttribute('data-k')===k);
+  var c=document.getElementById('cta');if(c)c.classList.add('da');
+  var h=document.getElementById('odgh'),txt='Ponuda: '+ODG_PON+'.\\n'+ODG_T[k]+(k==='pitanje'?': ':'.'),
+      mob=/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
+  h.innerHTML='';var p=document.createElement('div');p.textContent='\\u2713 '+ODG_H[k];h.appendChild(p);
+  var v=document.createElement('a');v.textContent=k==='prihvatljivo'?'Napišite i poruku na Viberu':'Poruka na Viberu';
+  v.href=mob?ODG_VIB+'&draft='+encodeURIComponent(txt):ODG_VIB;
+  v.onclick=function(){try{if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(function(){});}catch(e){}};
+  h.appendChild(v);
+  if(k==='pitanje'){var t=document.createElement('a');t.className='t';t.href=ODG_TEL;t.textContent='\\ud83d\\udcde Pozovi';h.appendChild(t);}
+  h.hidden=false;
+}
+function odg(el){
+  var k=el.getAttribute('data-k'),id=odgId();odgPrikazi(k);
+  try{localStorage.setItem('ag_odg_'+id,k);}catch(e){}
+  var api='__PRACENJE__';if(api.indexOf('__')===0||!id)return;
+  try{if(localStorage.getItem('ag_ja'))return;}catch(e){}
+  if(navigator.webdriver||/bot|crawl|spider|headless/i.test(navigator.userAgent))return;
+  var v='';try{v=localStorage.getItem('ag_v')||'';}catch(e){}
+  var b=JSON.stringify({id:id,k:k,v:v});
+  try{if(navigator.sendBeacon&&navigator.sendBeacon(api+'?action=klik',new Blob([b],{type:'text/plain'})))return;}catch(e){}
+  try{fetch(api+'?action=klik',{method:'POST',body:b,mode:'no-cors',keepalive:true}).catch(function(){});}catch(e){}
+}
+(function(){var k='';try{k=localStorage.getItem('ag_odg_'+odgId())||'';}catch(e){}if(k&&ODG_T[k])odgPrikazi(k);})();
 /* Kažu naši kupci — čita se iz galerija/kupci/utisci.txt na serveru; dok fajla nema, sekcija se ne vidi */
 (function(){
   var base='../galerija/kupci/',w=document.getElementById('kupw'),box=document.getElementById('kup');
@@ -3494,7 +3569,7 @@ async function generateLink(posle){
     const V=pgS.visineOK;
     const o={
       firma:PG_FIRMA,domeni:K().domeni,tel:K().tel,telRaw:K().telRaw,viber:K().viber,
-      logo,klijent:pn,pdv:pgPDV(),
+      logo,klijent:pn,pdv:pgPDV(),odg:pgJez()==='sr',
       gabarit:U(`${tw} × ${mp} cm`),sist:pgSistTxt(),
       dodaci:pgDodZaPonudu(dodL,pgS.showPrice),
       napomena:notes,
@@ -3518,6 +3593,7 @@ async function generateLink(posle){
         cenaRaz:!showP||!dodL.length?'':dod>0?`${T('Pergola')} ${pgFmt(vA.pPerg)} ${cur}  +  ${T(pgDodNaziv())} ${pgFmt(dod)} ${cur}`:`${T(pgDodNaziv())} — ${T('na upit')}`,
         spec:vA.spec,crtezi:vA.crtezi,opis:vA.opis,ukljuceno:vA.ukljuceno,anim:vA.anim,
         galBase:['../galerija/'+vA.gal+'/'].concat(pgGalDod()),
+        odgPon:`${vA.model} ${pgMeraM()}${showP?', '+Math.round(price).toLocaleString('sr-RS')+' '+cur:''}`,
         ogTitle:`${PG_FIRMA} — ${vA.model}`,ogDesc:`${o.gabarit} — ${T('cena, tehnički crteži i sve što je uključeno')}`});
       pgLinkVar=null;
     }else{
@@ -3532,7 +3608,7 @@ async function generateLink(posle){
       raz.push([T('Stubovi'),U(vv[0].stub),U(vv[1].stub)]);
       og=pgVarOg(vv[1],false)||pgVarOg(vv[0],false);
       const mera=pgMeraM();
-      Object.assign(o,{var:vv,raz,mera,model:vv[0].k+' '+T('ili')+' '+vv[1].k,
+      Object.assign(o,{var:vv,raz,mera,model:vv[0].k+' '+T('ili')+' '+vv[1].k,odgPon:vv[0].k+' '+T('ili')+' '+vv[1].k+', '+mera,
         spec:[],crtezi:[],ukljuceno:[],
         galBase:[...new Set(vv.map(v=>'../galerija/'+v.gal+'/'))].concat(pgGalDod()),
         ogTitle:`${T('Ponuda')} ${mera} — ${vv[0].k} ${T('ili')} ${vv[1].k}`,ogDesc:T('Cene, razlike i crteži — otvorite ponudu')});
@@ -3541,7 +3617,7 @@ async function generateLink(posle){
     o.fotoAbs=og?og.abs:new URL('img/ag-og.jpg',location.href).href;   // bez fotografije — znak AG GROUP
     const ogImg=og?og.img:'';
     const html=pgPonudaHTML(o);
-    const pr={tel:pgS.tel||'',opis:(o.var?o.ogTitle:o.model+' '+o.gabarit)};
+    const pr=pgPrPodaci(o.klijent,o.var?o.var.map(v=>v.k).join(' ili '):o.model,pgMeraM(),o.var?o.var.map(v=>v.k+' '+(v.cena||T('na upit'))).join(', '):(o.cena||T('na upit')),o.var?o.ogTitle:o.model+' '+o.gabarit);
     const res=await pgApi('publish',ogImg?{html,img:ogImg,pr}:{html,pr});
     pgLinkProd=null;
     pgLinkShow(res.url);
@@ -3552,6 +3628,11 @@ async function generateLink(posle){
     if(btn){btn.innerHTML=old;btn.disabled=false;}
   }
 }
+/* kratko o meri za poruku kupca: jedan otvor — mera, više — broj otvora i m² */
+function o0Mera(L0,m2){return L0.length===1?pgDodMeraTxt(L0[0]):L0.length+' otvora'+(m2>0?' · '+pgQBr(m2)+' m²':'');}
+/* podaci uz ponudu za poruku na Telegram (ime da kupca oslovite, broj u obliku +381… da se zove jednim dodirom) */
+function pgTelZaPr(){const n=pgTelIntl();return n?'+'+n:String(pgS.tel||'').trim();}
+function pgPrPodaci(ime,sistem,dim,cena,opis){return {tel:pgTelZaPr(),ime:String(ime||'').trim(),sistem,dim,cena,opis};}
 /* Ponuda drugog brenda (ZIP zavese ili stakleni sistemi) — bez pergole */
 async function generateLinkProd(posle){
   const P=PG_PROD[pgProd],L0=pgDodaci(),cur=pgPrices.cur,PT=pgProd==='staklo'?pgStakloTekst(L0):P;
@@ -3579,12 +3660,12 @@ async function generateLinkProd(posle){
       prednosti:PG_PREDNOSTI.map(x=>[T(x[0]),T(String(x[1]).replace('gotove pergole — svaka se radi','gotove sisteme — sve se radi')),x[2]]),
       traka:PG_TRAKA.map(x=>[T(x[0]),T(x[1])]),
       demo:'../demo/',anim:'',galBase:['../galerija/'+pgProd+'/'],brendovi:pgBrendoviPonuda(P.d),
-      broj:genId('PON'),datum:ds(),spec:[],crtezi:[],
+      broj:genId('PON'),datum:ds(),spec:[],crtezi:[],odg:pgJez()==='sr',odgPon:naziv+', '+o0Mera(L0,m2)+(showP?', '+pgFmt(dod)+' '+cur:''),
       ogTitle:`${PG_FIRMA} — ${naziv}`,ogDesc:`${L0.length} ${L0.length===1?'otvor':'otvora'} — ${T('cena, tehnički crteži i sve što je uključeno')}`,
       L:Object.assign(pgPonudaL(),{cena:T('UKUPNA CENA'),dodH:T('Vaša ponuda — stavke'),opisH:T('O sistemu'),
         brendP:pgProd==='zip'?'Pored ZIP zavesa radimo pergole i staklene sisteme — pogledajte naše druge sajtove:':'Pored staklenih sistema radimo pergole i ZIP zavese — pogledajte naše druge sajtove:'})
     };
-    const res=await pgApi('publish',{html:pgPonudaHTML(o),pr:{tel:pgS.tel||'',opis:naziv+' '+mera}});
+    const res=await pgApi('publish',{html:pgPonudaHTML(o),pr:pgPrPodaci(o.klijent,naziv,mera,o.cena||T('na upit'),naziv+' '+mera)});
     pgLinkVar=null;pgLinkProd={model:naziv,mera,sajt:P.d};
     pgLinkShow(res.url);
     if(posle==='viber')pgPorukaViber();
@@ -3712,14 +3793,14 @@ function pgPorukaWA(){pgPracenjeTel();const n=pgTelIntl();window.open('https://w
 const pgPrTel={};
 function pgPracenjeTel(){
   try{
-    const url=document.getElementById('pg_linkUrl').value,t=String(pgS.tel||'').trim();
+    const url=document.getElementById('pg_linkUrl').value,t=pgTelZaPr();
     if(!url||!pgSyncKey||!(url in pgPrTel)||pgPrTel[url]===t)return;
     pgPrTel[url]=t;
     fetch(PG_API+'?action=pracenje',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Api-Key':pgSyncKey},body:JSON.stringify({url,tel:t})}).catch(()=>{});
   }catch(e){}
 }
 function pgLinkShow(url){
-  pgPrTel[url]=String(pgS.tel||'').trim();
+  pgPrTel[url]=pgTelZaPr();
   const nap=document.getElementById('pg_viberNap');if(nap)nap.hidden=true;
   document.getElementById('pg_linkUrl').value=url;
   document.getElementById('pg_linkTel').value=pgS.tel||'';pgTelUI();
