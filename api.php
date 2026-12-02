@@ -58,11 +58,15 @@ function ponude_cisti($dir) {
   if (file_exists($znak) && @filemtime($znak) > time() - 86400) return;
   @touch($znak);
   $granica = time() - $dana * 86400;
+  $rok = [];   // po ponudi: rok važenja iz fajla praćenja (od v83) — link traje bar rok + 15 dana
   foreach ((@scandir($dir) ?: []) as $f) {
     if (!preg_match('/^[0-9a-f]{12}\.(html|jpg|png|webp)$/', $f, $m)) continue;   // samo fajlovi koje pravi ovaj program
     $p = $dir . '/' . $f;
     $t = @filemtime($p);
     if (!$t || $t > $granica) continue;
+    $id = substr($f, 0, 12);
+    if (!isset($rok[$id])) { $pd = is_file($dir . '/pracenje/' . $id . '.php') ? pr_dekod(@file_get_contents($dir . '/pracenje/' . $id . '.php')) : null; $rok[$id] = (int)($pd['rok'] ?? 0); }
+    if ($rok[$id] > 0 && $t > time() - max($dana, $rok[$id] + 15) * 86400) continue;
     if ($m[1] !== 'html') { @unlink($p); continue; }
     if (@filesize($p) < 4000) { if ($t < $granica - 365 * 86400) @unlink($p); continue; }   // već zamenjena
     $h = @file_get_contents($p);
@@ -196,6 +200,29 @@ if (($_GET['action'] ?? '') === 'pracenje') {
   out(true, null);
 }
 
+/* Odgovori kupaca — za program: svaka ponuda sa praćenjem, poslednji odgovor i broj otvaranja, najnovije gore */
+if (($_GET['action'] ?? '') === 'odgovori') {
+  $dir = ponude_dir(); $L = [];
+  $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+  $base = defined('PONUDE_URL') ? rtrim(PONUDE_URL, '/') : $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/') . '/ponude';
+  foreach ((@glob($dir . '/pracenje/*.php') ?: []) as $f) {
+    $id = basename($f, '.php');
+    if (!preg_match('/^[0-9a-f]{12}$/', $id)) continue;
+    $d = pr_dekod(@file_get_contents($f));
+    if (!$d) continue;
+    $h = $dir . '/' . $id . '.html';
+    $nap = is_file($h) ? (int)@filemtime($h) : 0;
+    $odg = $d['odg'] ?? []; $po = $odg ? end($odg) : null;
+    $vid = !empty($d['v']) ? max(array_map('intval', $d['v'])) : 0;
+    $L[] = ['id' => $id, 'url' => $d['url'] ?? ($base . '/' . $id . '.html'), 'ime' => $d['ime'] ?? '', 'tel' => $d['tel'] ?? '',
+            'sistem' => $d['sistem'] ?? '', 'dim' => $d['dim'] ?? '', 'cena' => $d['cena'] ?? '', 'opis' => $d['opis'] ?? '',
+            'n' => (int)($d['n'] ?? 0), 'odg' => $po, 'napravljena' => $nap, 'istekla' => !is_file($h) || @filesize($h) < 4000,
+            'poslednje' => max($nap, $vid, $po ? (int)$po[1] : 0)];
+  }
+  usort($L, function ($a, $b) { return $b['poslednje'] - $a['poslednje']; });
+  out(true, array_slice($L, 0, 300));
+}
+
 /* Objavljivanje ponude kao veb stranice — ne zahteva bazu */
 if (($_GET['action'] ?? '') === 'publish') {
   $body = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -238,7 +265,8 @@ if (($_GET['action'] ?? '') === 'publish') {
   $pr = is_array($body['pr'] ?? null) ? $body['pr'] : [];
   $pt = function ($k, $n) use ($pr) { return mb_substr(trim((string)($pr[$k] ?? '')), 0, $n); };
   @file_put_contents(pr_fajl($dir, $token), pr_kod(['tel' => pr_tel($pr['tel'] ?? ''), 'ime' => $pt('ime', 80), 'opis' => $pt('opis', 120),
-    'sistem' => $pt('sistem', 120), 'dim' => $pt('dim', 120), 'cena' => $pt('cena', 120), 'url' => $urlBase . '/' . $token . '.html', 'n' => 0, 'v' => [], 'tg' => []]));
+    'sistem' => $pt('sistem', 120), 'dim' => $pt('dim', 120), 'cena' => $pt('cena', 120), 'url' => $urlBase . '/' . $token . '.html',
+    'rok' => max(0, min(90, (int)($pr['rok'] ?? 0))), 'n' => 0, 'v' => [], 'tg' => []]));
   try { ponude_cisti($dir); } catch (Throwable $e) {}   // čišćenje nikad ne sme da omete objavu
   out(true, ['url' => $urlBase . '/' . $token . '.html']);
 }

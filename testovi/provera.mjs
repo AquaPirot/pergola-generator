@@ -249,6 +249,30 @@ try {
     await pg.context().close();
   }
 
+  /* 6c) ODGOVORI KUPACA — spisak u programu (podaci sa servera su izmišljeni) */
+  {
+    console.log('Odgovori kupaca');
+    const pg = await strana({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+    const r = await pg.evaluate(async () => {
+      const t = Math.floor(Date.now() / 1000), red = (k, n, ime, tel) => ({ id: 'a', url: 'https://primer.rs/ponude/aaaaaaaaaaaa.html', ime, tel, sistem: 'Klasična pergola sa padom', dim: '5 × 6 m', cena: '4.800 EUR', opis: '', n, odg: k ? [k, t - n] : null, napravljena: t - 99, istekla: false, poslednje: t - n });
+      window.pgApi = async a => a === 'odgovori' ? [red('budzet', 2, '', '+38163457518'), red('prihvatljivo', 4, 'Dejan', '+381641234567'), red(null, 0, '', '')] : { url: 'x' };
+      pgOdgVid = 0; await pgOdgUcitaj(false); const n = document.getElementById('pg_odgN').textContent;
+      pgOdgOtvori(); await new Promise(z => setTimeout(z, 50));
+      const L = [...document.querySelectorAll('#pg_odgL .odg-r')].map(x => x.innerText.replace(/\s+/g, ' '));
+      const F = [...document.querySelectorAll('#pg_odgF button')].map(x => x.textContent).join('|');
+      pgOdgFilter('prihvatljivo'); const f1 = document.querySelectorAll('#pg_odgL .odg-r').length; pgOdgFilter('sve');
+      const tx = pgOdgTekst(pgOdgPod[1]); pgOdgZatvori();
+      return { n, L, F, f1, tx, pos: document.getElementById('pg_odgN').hidden, rok: document.getElementById('pg_rokDana').max, rd: (pgS.rokDana = 60, pgRokDana()) };
+    });
+    ok(r.n === '2 novih' && r.pos, 'dugme pokazuje 2 nova odgovora; posle pregleda nestaje', r.n);
+    ok(r.L.length === 3 && /Iznad budžeta/.test(r.L[0]) && /Prihvatljivo/.test(r.L[1]) && /Dejan · \+381641234567/.test(r.L[1]) && /otvorena 4 puta/.test(r.L[1]) && /Bez odgovora/.test(r.L[2]) && /još nije otvorena/.test(r.L[2]) && !/Pozovi/.test(r.L[2]), 'spisak: odgovor, ime i broj, sistem, otvaranja; bez broja nema Pozovi', JSON.stringify(r.L).slice(0, 250));
+    ok(r.F === 'Svi 3|✅ Prihvatljivo 1|💰 Iznad budžeta 1|⏳ Bez odgovora 1' && r.f1 === 1, 'filteri po odgovoru', r.F);
+    ok(r.tx.startsWith('✅ U NAČELU PRIHVATA PONUDU\nIme: Dejan\nTelefon: +381641234567\nOdgovor: U načelu mi je prihvatljivo') && r.tx.includes('Cena: 4.800 EUR') && r.tx.includes('Otvorena: 4 puta'), '„Prosledi": tekst za zaposlenog', r.tx);
+    ok(r.rok === '20' && r.rd === 20, 'rok važenja najviše 20 dana');
+    ok(!pg.gr.length, 'bez grešaka', pg.gr.join(' ¦ '));
+    await pg.context().close();
+  }
+
   /* 7) OSTALE STRANICE se učitavaju bez greške */
   {
     console.log('Ostale stranice');

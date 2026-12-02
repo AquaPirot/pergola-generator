@@ -269,6 +269,27 @@ body.qmode.prod .d3d{display:none}
 .start-modal.lnk .sm-body{padding:12px 14px 14px;gap:8px}
 .start-modal.lnk .sm-btn{align-items:center;justify-content:center;text-align:center;padding:11px 6px;font-size:13px;text-decoration:none;flex:1;min-width:0}
 .start-modal.lnk .l3,.start-modal.lnk .l2{display:flex;gap:7px}
+.odg-otv{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:12px 15px;border-radius:var(--radius);border:1px solid #c9c2f7;background:#efedfd;color:#3b2f9e;font:700 14px/1.2 inherit;cursor:pointer;text-align:left}
+.odg-otv .odg-n{background:#e0475b;color:#fff;border-radius:20px;padding:2px 8px;font-size:12px}
+.odg-otv .odg-s{margin-left:auto;font-size:20px;line-height:1;opacity:.6}
+.odg-x{background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
+.odg-f{display:flex;flex-wrap:wrap;gap:6px}
+.odg-f button{border:1px solid #d6d9e0;background:#fff;border-radius:20px;padding:6px 11px;font:600 12.5px/1 inherit;cursor:pointer;color:#334}
+.odg-f button.on{background:#14213d;border-color:#14213d;color:#fff}
+.odg-l{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
+.odg-r{border:1px solid #e3e6ec;border-radius:11px;padding:10px 11px;background:#fff}
+.odg-r.nov{border-color:#e0475b;box-shadow:0 0 0 2px rgba(224,71,91,.12)}
+.odg-r.ist{opacity:.6}
+.odg-r .o1{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13.5px}
+.odg-r .o1 b{color:#14213d}
+.odg-r .o1 small{color:#7a8190;font-size:12px}
+.odg-r .o2{font-size:13px;color:#334;margin:3px 0 0}
+.odg-r .o3{font-size:12px;color:#7a8190;margin:2px 0 7px}
+.odg-r .o4{display:flex;gap:6px}
+.odg-r .o4 a,.odg-r .o4 button{flex:1;text-align:center;padding:8px 4px;border-radius:8px;border:1px solid #d6d9e0;background:#f7f8fa;color:#14213d;font:700 12.5px/1 inherit;text-decoration:none;cursor:pointer}
+.odg-r .o4 .v{background:#7360f2;border-color:#7360f2;color:#fff}
+.odg-nap{font-size:11.5px;color:#7a8190;margin:0}
+.odg-pr{text-align:center;color:#7a8190;font-size:13px;padding:18px 6px}
 .start-modal.lnk input,.start-modal.lnk textarea{width:100%;padding:9px 10px;border:2px solid var(--border);border-radius:10px;font:600 13px/1.4 var(--font);color:var(--text);background:#f8f9fa}
 .start-modal.lnk textarea{font-weight:400;background:#fff;resize:vertical}
 .start-modal.lnk .lt{display:flex;align-items:center;gap:10px}
@@ -316,6 +337,17 @@ body.qmode.prod .d3d{display:none}
 </head>
 <body>
 
+<div class="start-overlay" id="pg_odgOverlay" onclick="if(event.target===this)pgOdgZatvori()">
+  <div class="start-modal lnk" style="max-width:560px">
+    <div class="sm-head" style="display:flex;align-items:center;justify-content:space-between"><h2>&#128172; Odgovori kupaca</h2><button type="button" class="odg-x" onclick="pgOdgZatvori()" aria-label="Zatvori">&times;</button></div>
+    <div class="sm-body">
+      <div class="odg-f" id="pg_odgF"></div>
+      <div id="pg_odgL" class="odg-l"></div>
+      <p class="odg-nap">Ponude napravljene od v79. Najnovije gore. „Prosledi" šalje sve podatke zaposlenom (Viber, Telegram…).</p>
+      <div class="l2"><button class="sm-btn" onclick="pgOdgUcitaj(true)">&#8635; Osveži</button><button class="sm-btn" onclick="pgOdgZatvori()">Zatvori</button></div>
+    </div>
+  </div>
+</div>
 <div class="start-overlay" id="pg_linkOverlay">
   <div class="start-modal lnk" style="max-width:520px">
     <div class="sm-head"><h2>&#128279; Link za kupca</h2></div>
@@ -351,7 +383,7 @@ body.qmode.prod .d3d{display:none}
     <div class="logo-icon">AG</div>
     <div><h1>AG GROUP</h1><div class="subtitle">PERGOLA.RS &nbsp;|&nbsp; PROHORECA.RS &nbsp;—&nbsp; Generator Tehničkih Crteža</div></div>
   </div>
-  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v82</div>
+  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v83</div>
 </header>
 
 <div class="view-bar">
@@ -362,6 +394,7 @@ body.qmode.prod .d3d{display:none}
 
 <div class="app-container">
   <div class="sidebar">
+    <button type="button" class="odg-otv" id="pg_odgBtn" onclick="pgOdgOtvori()">&#128172; Odgovori kupaca <span class="odg-n" id="pg_odgN" hidden></span><span class="odg-s">&rsaquo;</span></button>
     <div class="card zat" id="pg_projCard" style="margin-bottom:18px">
       <div class="card-header" onclick="pgProjTgl(event)" title="Prikaži / sakrij projekte"><div class="icon">&#128193;</div> Projekti <span class="pj-n" id="pg_projN"></span><span class="pj-st">&#9660;</span> <span id="pg_cloudBadge" style="font-size:10px;font-weight:600;margin-left:4px;color:rgba(255,255,255,.5)">&#9729; nije povezano</span> <button class="btn-mini" onclick="pgProjSave()">&#128190; Sačuvaj</button><button class="btn-mini" onclick="pgCloudConnect()" title="Sinhronizacija sa serverom" style="margin-left:6px">&#9729;</button></div>
       <div class="card-body">
@@ -662,7 +695,7 @@ body.qmode.prod .d3d{display:none}
               <div class="form-group"><label>Valuta</label><select id="pg_priceCur"><option value="EUR">EUR</option><option value="RSD">RSD</option></select></div>
             </div>
             <div class="form-row single">
-              <div class="form-group"><label>Ponuda važi <span class="unit">(dana)</span></label><input type="number" id="pg_rokDana" value="15" min="1" max="90" step="1"></div>
+              <div class="form-group"><label>Ponuda važi <span class="unit">(dana)</span></label><input type="number" id="pg_rokDana" value="15" min="1" max="20" step="1"></div>
             </div>
             <div class="info-note">Upišite cenu koju nudite kupcu — tačno ta cifra stoji u ponudi. Uslovi plaćanja idu dole u Uslove.</div>
           </div>
@@ -1147,6 +1180,7 @@ function pgProjRender(){
 /* ═══ SINHRONIZACIJA SA SERVEROM (api.php + MySQL) ═══ */
 const PG_API='api.php';
 try{localStorage.setItem('ag_ja','1');}catch(e){}   // ovaj uređaj je vaš — otvaranja ponuda sa njega se ne broje
+window.addEventListener('load',()=>{setTimeout(()=>{if(typeof pgOdgUcitaj==='function')pgOdgUcitaj(false).catch(()=>{});},1500);});
 let pgSyncKey='';try{pgSyncKey=localStorage.getItem('pg_syncKey')||'';}catch(e){}
 let pgCloudOK=false;
 async function pgApi(action,payload){
@@ -1205,7 +1239,7 @@ function pgSelectPriceMode(el){document.querySelectorAll('#pg_priceModeSel .type
 function pgPriceModeUI(){const fix=pgS.priceMode!=='m2';document.getElementById('pg_priceFixWrap').style.display=fix?'block':'none';document.getElementById('pg_priceM2Wrap').style.display=fix?'none':'block';}
 /* Popust za potvrdu u roku — redovna cena je ponuđena cena uvećana za toliko */
 
-function pgRokDana(){return Math.max(1,Math.min(90,parseInt(pgS.rokDana)||15));}
+function pgRokDana(){return Math.max(1,Math.min(20,parseInt(pgS.rokDana)||15));}   // najviše 20 dana; link traje rok + 15
 function pgPrice(){if(pgS.priceMode!=='m2')return parseFloat(pgS.priceFix)||0;return pgTA()*(pgPrices[pgS.type]||0);}
 
 /* ═══ TEHNIČKA UPOZORENJA ═══ */
@@ -3632,7 +3666,66 @@ async function generateLink(posle){
 function o0Mera(L0,m2){return L0.length===1?pgDodMeraTxt(L0[0]):L0.length+' otvora'+(m2>0?' · '+pgQBr(m2)+' m²':'');}
 /* podaci uz ponudu za poruku na Telegram (ime da kupca oslovite, broj u obliku +381… da se zove jednim dodirom) */
 function pgTelZaPr(){const n=pgTelIntl();return n?'+'+n:String(pgS.tel||'').trim();}
-function pgPrPodaci(ime,sistem,dim,cena,opis){return {tel:pgTelZaPr(),ime:String(ime||'').trim(),sistem,dim,cena,opis};}
+function pgPrPodaci(ime,sistem,dim,cena,opis){return {tel:pgTelZaPr(),ime:String(ime||'').trim(),sistem,dim,cena,opis,rok:pgRokDana()};}
+/* ═══ ODGOVORI KUPACA — šta je ko odgovorio na „Šta mislite o ponudi?" i koliko puta je otvorio ponudu ═══ */
+const PG_ODG_K={prihvatljivo:['✅','Prihvatljivo','U NAČELU PRIHVATA PONUDU'],budzet:['💰','Iznad budžeta','IZNAD BUDŽETA'],kasnije:['📅','Za par meseci','RADIĆE ZA PAR MESECI'],
+  pitanje:['💬','Ima pitanje','IMA PITANJE'],info:['👁','Informativno','INFORMATIVNO GLEDAO'],'':['⏳','Bez odgovora','BEZ ODGOVORA']};
+let pgOdgPod=[],pgOdgFilt='sve',pgOdgVid=0;
+try{pgOdgVid=+localStorage.getItem('pg_odgVid')||0;}catch(e){}
+function pgOdgDat(t){const d=new Date(t*1000);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'. '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function pgOdgK(x){return x.odg?x.odg[0]:'';}
+function pgOdgNov(x){return !!(x.odg&&x.odg[1]>pgOdgVid);}
+function pgOdgBroj(){const n=pgOdgPod.filter(pgOdgNov).length,e=document.getElementById('pg_odgN');if(e){e.hidden=!n;e.textContent=n+(n===1?' nov':' novih');}}
+async function pgOdgUcitaj(prikazi){
+  if(!pgSyncKey){if(prikazi)document.getElementById('pg_odgL').innerHTML='<div class="odg-pr">Za odgovore je potrebna šifra za sinhronizaciju — dugme ☁ kod „Projekti".</div>';return;}
+  if(prikazi)document.getElementById('pg_odgL').innerHTML='<div class="odg-pr">Učitavam…</div>';
+  try{pgOdgPod=await pgApi('odgovori',{})||[];}catch(e){if(prikazi)document.getElementById('pg_odgL').innerHTML='<div class="odg-pr">Nije uspelo: '+esc(e.message)+'</div>';return;}
+  pgOdgBroj();if(prikazi)pgOdgRender();
+}
+function pgOdgOtvori(){
+  document.getElementById('pg_odgOverlay').classList.add('visible');
+  pgOdgRender();pgOdgUcitaj(true).then(()=>{   // posle prikaza — pregledano; crvenom ostaju istaknuti dok se prozor ne zatvori
+    const m=pgOdgPod.reduce((z,x)=>Math.max(z,x.odg?x.odg[1]:0),pgOdgVid);pgOdgVidNovo=m;});
+}
+let pgOdgVidNovo=0;
+function pgOdgZatvori(){
+  document.getElementById('pg_odgOverlay').classList.remove('visible');
+  if(pgOdgVidNovo>pgOdgVid){pgOdgVid=pgOdgVidNovo;try{localStorage.setItem('pg_odgVid',String(pgOdgVid));}catch(e){}}
+  pgOdgBroj();
+}
+function pgOdgFilter(k){pgOdgFilt=k;pgOdgRender();}
+function pgOdgTekst(x){   // za prosleđivanje zaposlenom
+  const k=pgOdgK(x),r=[PG_ODG_K[k][0]+' '+PG_ODG_K[k][2]];
+  if(x.ime)r.push('Ime: '+x.ime);
+  r.push('Telefon: '+(x.tel||'nije upisan'));
+  if(k)r.push('Odgovor: '+(PG_ODG.find(o=>o[0]===k)||['',''])[1]+' ('+pgOdgDat(x.odg[1])+')');
+  if(x.sistem){r.push('Sistem: '+x.sistem);r.push('Dimenzije: '+x.dim);r.push('Cena: '+x.cena);}else if(x.opis)r.push('Ponuda za: '+x.opis);
+  r.push(x.n?'Otvorena: '+x.n+(x.n===1?' put':' puta'):'Još nije otvorena');
+  r.push('Ponuda: '+x.url);
+  return r.join('\n');
+}
+async function pgOdgProsledi(i,b){
+  const t=pgOdgTekst(pgOdgPod[i]);
+  if(!pgRacunar()&&navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  pgKopiraj(t,b,'Prosledi');
+}
+function pgOdgRender(){
+  const f=document.getElementById('pg_odgF'),l=document.getElementById('pg_odgL');if(!f||!l)return;
+  const br=k=>pgOdgPod.filter(x=>k==='sve'||pgOdgK(x)===k).length;
+  f.innerHTML=[['sve','Svi']].concat(['prihvatljivo','budzet','kasnije','pitanje','info',''].map(k=>[k,PG_ODG_K[k][0]+' '+PG_ODG_K[k][1]]))
+    .filter(x=>x[0]==='sve'||br(x[0]))
+    .map(x=>`<button type="button"${pgOdgFilt===x[0]?' class="on"':''} onclick="pgOdgFilter('${x[0]}')">${esc(x[1])} ${br(x[0])}</button>`).join('');
+  const L=pgOdgPod.map((x,i)=>[x,i]).filter(([x])=>pgOdgFilt==='sve'||pgOdgK(x)===pgOdgFilt);
+  if(!pgOdgPod.length){l.innerHTML='<div class="odg-pr">Još nema ponuda sa praćenjem.</div>';return;}
+  if(!L.length){l.innerHTML='<div class="odg-pr">Nema ponuda sa tim odgovorom.</div>';return;}
+  l.innerHTML=L.map(([x,i])=>{const k=pgOdgK(x),n=String(x.tel||'').replace(/\D/g,'');
+    return `<div class="odg-r${pgOdgNov(x)?' nov':''}${x.istekla?' ist':''}">
+      <div class="o1"><b>${PG_ODG_K[k][0]} ${esc(PG_ODG_K[k][1])}</b><small>${k?pgOdgDat(x.odg[1]):'poslata '+pgOdgDat(x.napravljena)}</small>${x.istekla?'<small>· istekla</small>':''}</div>
+      <div class="o2">${esc([x.ime,x.tel||'bez broja'].filter(Boolean).join(' · '))}</div>
+      <div class="o3">${esc(x.sistem?[x.sistem,x.dim,x.cena].filter(Boolean).join(' · '):(x.opis||''))} · ${x.n?'otvorena '+x.n+' '+(x.n===1?'put':'puta'):'još nije otvorena'}</div>
+      <div class="o4">${n?`<a href="tel:+${n}">Pozovi</a><a class="v" href="viber://chat?number=%2B${n}">Viber</a>`:''}<a href="${esc(x.url)}" target="_blank" rel="noopener">Ponuda</a><button type="button" onclick="pgOdgProsledi(${i},this)">Prosledi</button></div>
+    </div>`;}).join('');
+}
 /* Ponuda drugog brenda (ZIP zavese ili stakleni sistemi) — bez pergole */
 async function generateLinkProd(posle){
   const P=PG_PROD[pgProd],L0=pgDodaci(),cur=pgPrices.cur,PT=pgProd==='staklo'?pgStakloTekst(L0):P;
