@@ -220,10 +220,25 @@ if (($_GET['action'] ?? '') === 'odgovori') {
     $L[] = ['id' => $id, 'url' => $d['url'] ?? ($base . '/' . $id . '.html'), 'ime' => $d['ime'] ?? '', 'tel' => $d['tel'] ?? '',
             'sistem' => $d['sistem'] ?? '', 'dim' => $d['dim'] ?? '', 'cena' => $d['cena'] ?? '', 'opis' => $d['opis'] ?? '',
             'n' => (int)($d['n'] ?? 0), 'odg' => $po, 'napravljena' => $nap, 'istekla' => !is_file($h) || @filesize($h) < 4000,
-            'otv' => $vid, 'poslednje' => max($nap, $vid, $po ? (int)$po[1] : 0)];
+            'otv' => $vid, 'pis' => $d['pis'] ?? [], 'poslednje' => max($nap, $vid, $po ? (int)$po[1] : 0)];
   }
   usort($L, function ($a, $b) { return $b['poslednje'] - $a['poslednje']; });
   out(true, array_slice($L, 0, 500));
+}
+
+/* Šta smo poslali kupcu (spremna poruka, korak scenarija, „odgovorio", „pozvao sam") — da se vidi na svim uređajima */
+if (($_GET['action'] ?? '') === 'pisali') {
+  $body = json_decode(file_get_contents('php://input'), true) ?: [];
+  $id = (string)($body['id'] ?? ''); $k = (string)($body['k'] ?? '');
+  if (!preg_match('/^[0-9a-f]{12}$/', $id) || !preg_match('/^[a-z0-9]{1,20}$/', $k)) out(false, null, 'Neispravan zahtev.');
+  $f = ponude_dir() . '/pracenje/' . $id . '.php';
+  if (!is_file($f)) out(false, null, 'Nema te ponude.');
+  $fp = @fopen($f, 'c+'); if (!$fp) out(false, null, 'Ne mogu da otvorim fajl praćenja.');
+  flock($fp, LOCK_EX);
+  $d = pr_dekod(stream_get_contents($fp));
+  if ($d) { $d['pis'] = array_slice(array_merge($d['pis'] ?? [], [[$k, time()]]), -40); ftruncate($fp, 0); rewind($fp); fwrite($fp, pr_kod($d)); fflush($fp); }
+  flock($fp, LOCK_UN); fclose($fp);
+  out(true, null);
 }
 
 /* Objavljivanje ponude kao veb stranice — ne zahteva bazu */
