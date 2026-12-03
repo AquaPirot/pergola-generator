@@ -254,19 +254,31 @@ try {
     console.log('Odgovori kupaca');
     const pg = await strana({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
     const r = await pg.evaluate(async () => {
-      const t = Math.floor(Date.now() / 1000), red = (k, n, ime, tel) => ({ id: 'a', url: 'https://primer.rs/ponude/aaaaaaaaaaaa.html', ime, tel, sistem: 'Klasična pergola sa padom', dim: '5 × 6 m', cena: '4.800 EUR', opis: '', n, odg: k ? [k, t - n] : null, napravljena: t - 99, istekla: false, poslednje: t - n });
-      window.pgApi = async a => a === 'odgovori' ? [red('budzet', 2, '', '+38163457518'), red('prihvatljivo', 4, 'Dejan', '+381641234567'), red(null, 0, '', '')] : { url: 'x' };
+      const t = Math.floor(Date.now() / 1000); let ri = 0; const red = (k, n, ime, tel) => ({ id: 'id' + (ri++), otv: n ? t - 7200 : 0, url: 'https://primer.rs/ponude/aaaaaaaaaaaa.html', ime, tel, sistem: 'Klasična pergola sa padom', dim: '5 × 6 m', cena: '4.800 EUR', opis: '', n, odg: k ? [k, t - n] : null, napravljena: t - 99, istekla: false, poslednje: t - n });
+      window.pgApi = async a => a === 'odgovori' ? [red('budzet', 2, '', '+38163457518'), red('prihvatljivo', 4, 'Dejan', '+381641234567'), red(null, 0, '', ''), red(null, 5, '', '+381601112233')] : { url: 'x' };
       pgOdgVid = 0; await pgOdgUcitaj(false); const n = document.getElementById('pg_odgN').textContent;
       pgOdgOtvori(); await new Promise(z => setTimeout(z, 50));
       const L = [...document.querySelectorAll('#pg_odgL .odg-r')].map(x => x.innerText.replace(/\s+/g, ' '));
       const F = [...document.querySelectorAll('#pg_odgF button')].map(x => x.textContent).join('|');
       pgOdgFilter('prihvatljivo'); const f1 = document.querySelectorAll('#pg_odgL .odg-r').length; pgOdgFilter('sve');
+      pgOdgFilter('gledali'); const fg = [...document.querySelectorAll('#pg_odgL .odg-r')].map(x => x.innerText.replace(/\s+/g, ' ')); pgOdgFilter('sve');
+      // meni „Viber ▾": predlog prema odgovoru, popunjen tekst, slanje (Viber je presretnut)
+      pgOdgMeniTgl(0); const m0 = [...document.querySelectorAll('#pg_odgL .odg-m button')].map(b => b.textContent);
+      pgOdgMeniTgl(0); pgOdgMeniTgl(3); const m3 = document.querySelector('#pg_odgL .odg-m button').textContent; pgOdgMeniTgl(3);
+      const sb = pgScenPopuni('budzet', pgOdgPod[0]), sn = pgScenPopuni('neotvorena', pgOdgPod[2]);
+      let kop = ''; const k0 = window.pgKopiraj; window.pgKopiraj = x => { kop = x; }; window.pgRacunar = () => true;
+      pgOdgPosalji(0, 'budzet'); window.pgKopiraj = k0;
+      const pis = document.querySelector('#pg_odgL .odg-r .ps') ? document.querySelector('#pg_odgL .odg-r .ps').textContent : '', vn = document.getElementById('pg_odgNap').textContent;
       const tx = pgOdgTekst(pgOdgPod[1]); pgOdgZatvori();
-      return { n, L, F, f1, tx, pos: document.getElementById('pg_odgN').hidden, rok: document.getElementById('pg_rokDana').max, rd: (pgS.rokDana = 60, pgRokDana()) };
+      return { n, L, F, f1, tx, fg, m0, m3, sb, sn, kop, pis, vn, pos: document.getElementById('pg_odgN').hidden, rok: document.getElementById('pg_rokDana').max, rd: (pgS.rokDana = 60, pgRokDana()) };
     });
     ok(r.n === '2 novih' && r.pos, 'dugme pokazuje 2 nova odgovora; posle pregleda nestaje', r.n);
-    ok(r.L.length === 3 && /Iznad budžeta/.test(r.L[0]) && /Prihvatljivo/.test(r.L[1]) && /Dejan · \+381641234567/.test(r.L[1]) && /otvorena 4 puta/.test(r.L[1]) && /Bez odgovora/.test(r.L[2]) && /još nije otvorena/.test(r.L[2]) && !/Pozovi/.test(r.L[2]), 'spisak: odgovor, ime i broj, sistem, otvaranja; bez broja nema Pozovi', JSON.stringify(r.L).slice(0, 250));
-    ok(r.F === 'Svi 3|✅ Prihvatljivo 1|💰 Iznad budžeta 1|⏳ Bez odgovora 1' && r.f1 === 1, 'filteri po odgovoru', r.F);
+    ok(r.L.length === 4 && /otvorena pre 2 h/.test(r.L[0]) && /Iznad budžeta/.test(r.L[0]) && /Prihvatljivo/.test(r.L[1]) && /Dejan · \+381641234567/.test(r.L[1]) && /otvorena 4 puta/.test(r.L[1]) && /Bez odgovora/.test(r.L[2]) && /još nije otvorena/.test(r.L[2]) && !/Pozovi/.test(r.L[2]), 'spisak: odgovor, ime i broj, sistem, otvaranja; bez broja nema Pozovi', JSON.stringify(r.L).slice(0, 250));
+    ok(r.F === 'Svi 4|🔥 Gledali 3+, ćute 1|✅ Prihvatljivo 1|💰 Iznad budžeta 1|⏳ Bez odgovora 2' && r.f1 === 1, 'filteri po odgovoru i „Gledali 3+, ćute"', r.F);
+    ok(r.fg.length === 1 && /otvorena 5 puta/.test(r.fg[0]), '„Gledali 3+, ćute": samo ponuda otvorena 5 puta bez odgovora', JSON.stringify(r.fg));
+    ok(r.m0.length === 8 && r.m0[0] === '💰 Iznad budžeta — prilagođavanje★ predlog' && r.m0[7].startsWith('Samo otvori') && r.m3.startsWith('🔥 Gledao ponudu, a ćuti'), 'meni „Viber ▾": 7 poruka, predlog prema odgovoru na vrhu', JSON.stringify(r.m0).slice(0, 160) + ' / ' + r.m3);
+    ok(r.sb.includes('(Klasična pergola sa padom, 5 × 6 m)') && r.sb.endsWith('AG GROUP — PERGOLA.RS') && !/[{}]/.test(r.sb) && r.sn.includes('https://primer.rs/ponude/') && !/pratimo|otvorili|puta/.test(r.sb + r.sn), 'tekst popunjen (sistem, mera, link, sajt); ne pominje praćenje', r.sb.slice(0, 120));
+    ok(r.kop === r.sb && /Ctrl\+V/.test(r.vn) && /pisali ste/.test(r.pis), 'slanje: poruka kopirana, uputstvo za računar, kartica pamti „pisali ste"', JSON.stringify({ vn: r.vn.slice(0, 40), pis: r.pis }));
     ok(r.tx.startsWith('✅ U NAČELU PRIHVATA PONUDU\nIme: Dejan\nTelefon: +381641234567\nOdgovor: U načelu mi je prihvatljivo') && r.tx.includes('Cena: 4.800 EUR') && r.tx.includes('Otvorena: 4 puta'), '„Prosledi": tekst za zaposlenog', r.tx);
     ok(r.rok === '20' && r.rd === 20, 'rok važenja najviše 20 dana');
     ok(!pg.gr.length, 'bez grešaka', pg.gr.join(' ¦ '));

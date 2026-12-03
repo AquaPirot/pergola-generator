@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aggroup-pergola-v84';
+const CACHE_NAME = 'aggroup-pergola-v85';
 const ASSETS = [
   'index.html',
   'alat.html',

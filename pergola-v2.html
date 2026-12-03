@@ -289,6 +289,20 @@ body.qmode.prod .d3d{display:none}
 .odg-r .o4 a,.odg-r .o4 button{flex:1;text-align:center;padding:8px 4px;border-radius:8px;border:1px solid #d6d9e0;background:#f7f8fa;color:#14213d;font:700 12.5px/1 inherit;text-decoration:none;cursor:pointer}
 .odg-r .o4 .v{background:#7360f2;border-color:#7360f2;color:#fff}
 .odg-nap{font-size:11.5px;color:#7a8190;margin:0}
+.odg-nap a{color:#4a3cc9;font-weight:700;white-space:nowrap}
+.odg-vn{background:#efedfd;color:#3b2f9e;border-radius:9px;padding:9px 11px;font-size:13px;line-height:1.45}
+.odg-r .o4{position:relative}
+.odg-m{display:flex;flex-direction:column;gap:5px;margin-top:7px;padding:8px;border:1px solid #c9c2f7;background:#f7f6fe;border-radius:10px}
+.odg-m button{text-align:left;padding:9px 10px;border-radius:8px;border:1px solid #e1ddfa;background:#fff;font:600 13px/1.3 inherit;color:#2b2470;cursor:pointer}
+.odg-m button.pr{border-color:#7360f2;box-shadow:0 0 0 1px #7360f2}
+.odg-m button i{font-style:normal;font-size:11px;font-weight:800;color:#7360f2;margin-left:6px}
+.odg-m button.pz{background:transparent;border-style:dashed;color:#555}
+.odg-r .o1 .ps{color:#1f9d55;font-weight:700}
+.odg-ed{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto}
+.odg-ed label{font:700 13px/1.3 inherit;color:#14213d;display:flex;justify-content:space-between;gap:8px}
+.odg-ed label a{font-weight:600;font-size:12px;color:#7a8190}
+.odg-ed textarea{width:100%;min-height:150px;font:13px/1.45 inherit;padding:8px;border:1px solid #d6d9e0;border-radius:8px;resize:vertical}
+.odg-ed p{font-size:12px;color:#7a8190;margin:0}
 .odg-pr{text-align:center;color:#7a8190;font-size:13px;padding:18px 6px}
 .start-modal.lnk input,.start-modal.lnk textarea{width:100%;padding:9px 10px;border:2px solid var(--border);border-radius:10px;font:600 13px/1.4 var(--font);color:var(--text);background:#f8f9fa}
 .start-modal.lnk textarea{font-weight:400;background:#fff;resize:vertical}
@@ -342,8 +356,10 @@ body.qmode.prod .d3d{display:none}
     <div class="sm-head" style="display:flex;align-items:center;justify-content:space-between"><h2>&#128172; Odgovori kupaca</h2><button type="button" class="odg-x" onclick="pgOdgZatvori()" aria-label="Zatvori">&times;</button></div>
     <div class="sm-body">
       <div class="odg-f" id="pg_odgF"></div>
+      <div id="pg_odgNap" class="odg-vn" hidden></div>
       <div id="pg_odgL" class="odg-l"></div>
-      <p class="odg-nap">Ponude napravljene od v79. Najnovije gore. „Prosledi" šalje sve podatke zaposlenom (Viber, Telegram…).</p>
+      <div id="pg_odgEd" class="odg-ed" hidden></div>
+      <p class="odg-nap">Gore su ponude kojima se kupac poslednji vratio. „Viber ▾" — izaberete poruku i ona odmah ide kupcu. „Prosledi" šalje sve podatke zaposlenom. <a href="#" onclick="pgScenEd();return false">&#9998; Tekstovi poruka</a></p>
       <div class="l2"><button class="sm-btn" onclick="pgOdgUcitaj(true)">&#8635; Osveži</button><button class="sm-btn" onclick="pgOdgZatvori()">Zatvori</button></div>
     </div>
   </div>
@@ -383,7 +399,7 @@ body.qmode.prod .d3d{display:none}
     <div class="logo-icon">AG</div>
     <div><h1>AG GROUP</h1><div class="subtitle">PERGOLA.RS &nbsp;|&nbsp; PROHORECA.RS &nbsp;—&nbsp; Generator Tehničkih Crteža</div></div>
   </div>
-  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v84</div>
+  <div class="badge" title="Verzija aplikacije — mora da se poklapa sa poslednjom nadogradnjom">v85</div>
 </header>
 
 <div class="view-bar">
@@ -3683,6 +3699,7 @@ async function pgOdgUcitaj(prikazi){
 }
 function pgOdgOtvori(){
   document.getElementById('pg_odgOverlay').classList.add('visible');
+  const nap=document.getElementById('pg_odgNap');if(nap)nap.hidden=true;pgOdgMeni=-1;
   pgOdgRender();pgOdgUcitaj(true).then(()=>{   // posle prikaza — pregledano; crvenom ostaju istaknuti dok se prozor ne zatvori
     const m=pgOdgPod.reduce((z,x)=>Math.max(z,x.odg?x.odg[1]:0),pgOdgVid);pgOdgVidNovo=m;});
 }
@@ -3708,21 +3725,72 @@ async function pgOdgProsledi(i,b){
   if(!pgRacunar()&&navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}
   pgKopiraj(t,b,'Prosledi');
 }
+/* Spremne poruke kupcu — izbor iz menija „Viber ▾" odmah otvara Viber sa upisanom porukom.
+   Poruke ne otkrivaju da pratimo otvaranja. Tekstove menjate u „Tekstovi poruka" (pamte se na ovom uređaju). */
+const PG_SCEN=[
+  ['prihvatljivo','✅ Prihvatio — dogovor oko daljih koraka','Poštovani,\nhvala Vam što ste prihvatili našu ponudu ({sistem}, {mera}).\n\nKada Vam odgovara da se čujemo i dogovorimo dalje korake? Uz potvrdu ponude dobijate i besplatan 3D prikaz.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}'],
+  ['budzet','💰 Iznad budžeta — prilagođavanje','Poštovani,\nhvala na iskrenom odgovoru u vezi sa našom ponudom ({sistem}, {mera}).\n\nPonudu možemo prilagoditi Vašem budžetu — drugom merom, drugim modelom ili izradom u fazama. Koji iznos Vam odgovara? Rado ćemo pripremiti novi predlog.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}'],
+  ['kasnije','📅 Za par meseci — termin pred sezonu','Poštovani,\nhvala na odgovoru — zabeležili smo da radove planirate za nekoliko meseci.\n\nJavićemo Vam se pred sezonu. Ako želite da termin obezbedite na vreme, javite nam se i ranije — prolećni termini se brzo popunjavaju.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}'],
+  ['pitanje','💬 Ima pitanje','Poštovani,\nhvala što ste nam se javili povodom ponude ({sistem}, {mera}).\n\nSlobodno nam ovde napišite pitanje ili nas pozovite na {tel} — rado ćemo odgovoriti.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}'],
+  ['info','👁 Informativno gledao','Poštovani,\nhvala što ste pogledali našu ponudu ({sistem}, {mera}).\n\nAko Vam zatreba neka informacija ili druga varijanta, tu smo — samo nam pišite.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}'],
+  ['gledali','🔥 Gledao ponudu, a ćuti','Poštovani,\njavljamo se povodom ponude koju smo Vam poslali ({sistem}, {mera}).\n\nDa li imate neko pitanje ili Vam treba druga mera ili model? Rado ćemo prilagoditi ponudu Vašim željama.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}'],
+  ['neotvorena','📭 Nije otvorio ponudu','Poštovani,\npre nekoliko dana poslali smo Vam ponudu ({sistem}, {mera}):\n{link}\n\nDa li ste uspeli da je otvorite? Ako Vam je lakše, možemo Vas i pozvati.\n\nSrdačan pozdrav,\nAG GROUP — {sajt}']
+];
+let pgScenTxt={},pgOdgPisali={},pgOdgMeni=-1;
+try{pgScenTxt=JSON.parse(localStorage.getItem('pg_scen'))||{};}catch(e){}
+try{pgOdgPisali=JSON.parse(localStorage.getItem('pg_odgPisali'))||{};}catch(e){}
+function pgScen(k){const d=PG_SCEN.find(x=>x[0]===k);return pgScenTxt[k]!=null&&pgScenTxt[k].trim()?pgScenTxt[k]:(d?d[2]:'');}
+function pgOdgPreporuka(x){const k=pgOdgK(x);return k||(x.n?'gledali':'neotvorena');}
+function pgOdgSajt(x){const s=(x.sistem||x.opis||'').toLowerCase();return /zip/.test(s)?'ZIPZAVESE.RS':/stakl|giljotin|vrata/.test(s)?'STAKLENISISTEMI.RS':'PERGOLA.RS';}
+function pgScenPopuni(k,x){
+  return pgScen(k).replace(/\{sistem\}/g,x.sistem||x.opis||'').replace(/\{mera\}/g,x.dim||'').replace(/\{link\}/g,x.url||'')
+    .replace(/\{tel\}/g,K().tel).replace(/\{sajt\}/g,pgOdgSajt(x)).replace(/ \(, \)|\(, |, \)/g,m=>m===' (, )'?'':m==='(, '?'(':')');
+}
+function pgOdgPre(t){const s=Math.max(0,Date.now()/1000-t);return s<90?'upravo':s<3600?'pre '+Math.round(s/60)+' min':s<86400?'pre '+Math.round(s/3600)+' h':'pre '+Math.round(s/86400)+(Math.round(s/86400)===1?' dan':' dana');}
+function pgOdgMeniTgl(i){pgOdgMeni=pgOdgMeni===i?-1:i;pgOdgRender();}
+function pgOdgPosalji(i,k){
+  const x=pgOdgPod[i],n=String(x.tel||'').replace(/\D/g,'');if(!n)return;
+  const txt=k?pgScenPopuni(k,x):'',nap=document.getElementById('pg_odgNap');
+  if(k){pgOdgPisali[x.id]=[k,Math.floor(Date.now()/1000)];try{localStorage.setItem('pg_odgPisali',JSON.stringify(pgOdgPisali));}catch(e){}}
+  pgOdgMeni=-1;pgOdgRender();
+  if(!txt){location.href='viber://chat?number=%2B'+n;return;}
+  pgKopiraj(txt,null,'');
+  if(pgRacunar()){   // Viber na računaru prima samo 100 znakova kroz link — poruka ide preko klipborda
+    if(nap){nap.hidden=false;nap.innerHTML='&#10003; <b>Poruka je kopirana.</b> U razgovoru koji se otvorio kliknite u polje za poruku i pritisnite <b>Ctrl+V</b>.';}
+    location.href='viber://chat?number=%2B'+n;return;
+  }
+  location.href='viber://chat?number=%2B'+n+'&draft='+encodeURIComponent(txt);
+}
+function pgScenEd(){
+  const e=document.getElementById('pg_odgEd'),l=document.getElementById('pg_odgL'),f=document.getElementById('pg_odgF');
+  if(!e.hidden){e.hidden=true;l.hidden=false;f.hidden=false;pgOdgRender();return;}
+  e.innerHTML='<p>Menjajte tekst po želji — čuva se odmah, na ovom uređaju. Zamene: {sistem} {mera} {link} {sajt} {tel} (naš telefon).</p>'+PG_SCEN.map(x=>
+    `<div><label>${esc(x[1])}<a href="#" onclick="pgScenVrati('${x[0]}');return false">vrati predlog</a></label><textarea data-k="${x[0]}" oninput="pgScenSave(this)">${esc(pgScen(x[0]))}</textarea></div>`).join('')
+    +'<button class="sm-btn" type="button" onclick="pgScenEd()">&#10003; Gotovo — nazad na spisak</button>';
+  e.hidden=false;l.hidden=true;f.hidden=true;
+}
+function pgScenSave(t){pgScenTxt[t.dataset.k]=t.value;try{localStorage.setItem('pg_scen',JSON.stringify(pgScenTxt));}catch(e){}}
+function pgScenVrati(k){delete pgScenTxt[k];try{localStorage.setItem('pg_scen',JSON.stringify(pgScenTxt));}catch(e){}const t=document.querySelector('#pg_odgEd textarea[data-k="'+k+'"]');if(t)t.value=pgScen(k);}
 function pgOdgRender(){
   const f=document.getElementById('pg_odgF'),l=document.getElementById('pg_odgL');if(!f||!l)return;
-  const br=k=>pgOdgPod.filter(x=>k==='sve'||pgOdgK(x)===k).length;
-  f.innerHTML=[['sve','Svi']].concat(['prihvatljivo','budzet','kasnije','pitanje','info',''].map(k=>[k,PG_ODG_K[k][0]+' '+PG_ODG_K[k][1]]))
+  const vrsta=(x,k)=>k==='sve'||(k==='gledali'?!x.odg&&x.n>=3:pgOdgK(x)===k);
+  const br=k=>pgOdgPod.filter(x=>vrsta(x,k)).length;
+  f.innerHTML=[['sve','Svi'],['gledali','🔥 Gledali 3+, ćute']].concat(['prihvatljivo','budzet','kasnije','pitanje','info',''].map(k=>[k,PG_ODG_K[k][0]+' '+PG_ODG_K[k][1]]))
     .filter(x=>x[0]==='sve'||br(x[0]))
     .map(x=>`<button type="button"${pgOdgFilt===x[0]?' class="on"':''} onclick="pgOdgFilter('${x[0]}')">${esc(x[1])} ${br(x[0])}</button>`).join('');
-  const L=pgOdgPod.map((x,i)=>[x,i]).filter(([x])=>pgOdgFilt==='sve'||pgOdgK(x)===pgOdgFilt);
+  const L=pgOdgPod.map((x,i)=>[x,i]).filter(([x])=>vrsta(x,pgOdgFilt));
   if(!pgOdgPod.length){l.innerHTML='<div class="odg-pr">Još nema ponuda sa praćenjem.</div>';return;}
   if(!L.length){l.innerHTML='<div class="odg-pr">Nema ponuda sa tim odgovorom.</div>';return;}
-  l.innerHTML=L.map(([x,i])=>{const k=pgOdgK(x),n=String(x.tel||'').replace(/\D/g,'');
+  l.innerHTML=L.map(([x,i])=>{const k=pgOdgK(x),n=String(x.tel||'').replace(/\D/g,''),pr=pgOdgPreporuka(x),pis=pgOdgPisali[x.id];
+    const meni=pgOdgMeni===i?`<div class="odg-m">${PG_SCEN.slice().sort((a,b)=>(b[0]===pr)-(a[0]===pr)).map(s=>
+        `<button type="button"${s[0]===pr?' class="pr"':''} onclick="pgOdgPosalji(${i},'${s[0]}')">${esc(s[1])}${s[0]===pr?'<i>★ predlog</i>':''}</button>`).join('')}
+        <button type="button" class="pz" onclick="pgOdgPosalji(${i},'')">Samo otvori razgovor, bez poruke</button></div>`:'';
     return `<div class="odg-r${pgOdgNov(x)?' nov':''}${x.istekla?' ist':''}">
-      <div class="o1"><b>${PG_ODG_K[k][0]} ${esc(PG_ODG_K[k][1])}</b><small>${k?pgOdgDat(x.odg[1]):'poslata '+pgOdgDat(x.napravljena)}</small>${x.istekla?'<small>· istekla</small>':''}</div>
+      <div class="o1"><b>${PG_ODG_K[k][0]} ${esc(PG_ODG_K[k][1])}</b><small>${k?pgOdgDat(x.odg[1]):'poslata '+pgOdgDat(x.napravljena)}</small>${x.otv?`<small>· otvorena ${pgOdgPre(x.otv)}</small>`:''}${x.istekla?'<small>· link istekao</small>':''}${pis?`<small class="ps">· pisali ste ${pgOdgDat(pis[1]).slice(0,6)}</small>`:''}</div>
       <div class="o2">${esc([x.ime,x.tel||'bez broja'].filter(Boolean).join(' · '))}</div>
       <div class="o3">${esc(x.sistem?[x.sistem,x.dim,x.cena].filter(Boolean).join(' · '):(x.opis||''))} · ${x.n?'otvorena '+x.n+' '+(x.n===1?'put':'puta'):'još nije otvorena'}</div>
-      <div class="o4">${n?`<a href="tel:+${n}">Pozovi</a><a class="v" href="viber://chat?number=%2B${n}">Viber</a>`:''}<a href="${esc(x.url)}" target="_blank" rel="noopener">Ponuda</a><button type="button" onclick="pgOdgProsledi(${i},this)">Prosledi</button></div>
+      <div class="o4">${n?`<a href="tel:+${n}">Pozovi</a><button type="button" class="v" onclick="pgOdgMeniTgl(${i})">Viber &#9662;</button>`:''}<a href="${esc(x.url)}" target="_blank" rel="noopener">Ponuda</a><button type="button" onclick="pgOdgProsledi(${i},this)">Prosledi</button></div>
+      ${meni}
     </div>`;}).join('');
 }
 /* Ponuda drugog brenda (ZIP zavese ili stakleni sistemi) — bez pergole */

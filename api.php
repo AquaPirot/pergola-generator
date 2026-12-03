@@ -88,7 +88,10 @@ function ponude_cisti($dir) {
       . ($vib !== '' ? '<a class="v" href="viber://chat?number=' . $e($vib) . '">' . $n[3] . '</a>' : '')
       . '</main></body></html>';
     if (@file_put_contents($p, $kratka) !== false) @touch($p, $t);   // datum ostaje — da se zna kad je ponuda napravljena
-    @unlink($dir . '/pracenje/' . substr($f, 0, 12) . '.php');       // istekla ponuda se više ne prati
+  }
+  // odgovori kupaca ostaju u programu 12 meseci od poslednje aktivnosti (i posle isteka linka)
+  foreach ((@glob($dir . '/pracenje/*.php') ?: []) as $f) {
+    if (preg_match('/\/[0-9a-f]{12}\.php$/', $f) && @filemtime($f) < time() - 365 * 86400) @unlink($f);
   }
 }
 
@@ -217,10 +220,10 @@ if (($_GET['action'] ?? '') === 'odgovori') {
     $L[] = ['id' => $id, 'url' => $d['url'] ?? ($base . '/' . $id . '.html'), 'ime' => $d['ime'] ?? '', 'tel' => $d['tel'] ?? '',
             'sistem' => $d['sistem'] ?? '', 'dim' => $d['dim'] ?? '', 'cena' => $d['cena'] ?? '', 'opis' => $d['opis'] ?? '',
             'n' => (int)($d['n'] ?? 0), 'odg' => $po, 'napravljena' => $nap, 'istekla' => !is_file($h) || @filesize($h) < 4000,
-            'poslednje' => max($nap, $vid, $po ? (int)$po[1] : 0)];
+            'otv' => $vid, 'poslednje' => max($nap, $vid, $po ? (int)$po[1] : 0)];
   }
   usort($L, function ($a, $b) { return $b['poslednje'] - $a['poslednje']; });
-  out(true, array_slice($L, 0, 300));
+  out(true, array_slice($L, 0, 500));
 }
 
 /* Objavljivanje ponude kao veb stranice — ne zahteva bazu */
